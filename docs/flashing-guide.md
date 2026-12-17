@@ -24,6 +24,14 @@ Esta guía resume el procedimiento verificado paso a paso para leer el backup co
 | `TX2` (`PA30` / `LOG_TX`) | `RX` del USB-TTL | También se usa puenteado a `GND` para entrar en *Download Mode* |
 | `RX2` (`PA29` / `LOG_RX`) | `TX` del USB-TTL | Desconectar al cortar 5 V si produce alimentación parásita |
 
+### Fotos reales de los puntos de soldadura y montaje en banco
+
+| Pads soldados en la cara trasera (`MW11.01`) | Cara frontal y carcasa (`AEH-W4G2 V1.00`) |
+|---|---|
+| ![Pads soldados en PCB trasera AEH-W4G2](images/aeh-w4g2-pcb-back-wiring.jpg) | ![PCB frontal y carcasa AEH-W4G2](images/aeh-w4g2-pcb-front-case.jpg) |
+
+![Montaje completo en banco de pruebas con protoboard](images/aeh-w4g2-workbench-setup.jpg)
+
 ---
 
 ## 3. Cómo entrar en modo programación (*Download Mode*)

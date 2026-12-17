@@ -10,6 +10,7 @@ secrets.yaml
 daitsu-ac.yaml
 daitsu-ac-install.txt
 historial del chat.txt
+IMG_*.jpg
 
 # Artefactos de compilación de ESPHome / PlatformIO
 .esphome/

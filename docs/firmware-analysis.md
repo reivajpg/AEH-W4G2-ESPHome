@@ -209,7 +209,7 @@ El análisis confirma que el protocolo del AEH-W4G2 de Daitsu coincide **exactam
 
 1. **[`reivajpg/AC-Hisense`](https://github.com/reivajpg/AC-Hisense) (`ac_hi`) — Recomendado:**
    - Usa `tx_pin: GPIO23` (`PA23`), `rx_pin: GPIO18` (`PA18`), **`flow_control_pin: GPIO14` (`PA14`)**, `9600 8N1`.
-   - Implementa polling `0x66 0x00`, escritura `0x65 0x00`, validación CRC16, `adaptive_startup`, `ack_state_sync`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `QUIET`, `+8 °C`), `led_switch`, `command_sound` y telemetría avanzada.
+   - Implementa polling `0x66 0x00`, escritura `0x65 0x00`, validación CRC16, `adaptive_startup`, `ack_state_sync`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `QUIET`, `+8 °C`), `led_switch`, `sound_switch` y telemetría avanzada.
 2. **[`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) — Alternativa ligera:**
    - Mismo protocolo (`0x66 0x00` / `0x65 0x00`) y pines (`PA23`/`PA18`/`PA14`), menor huella de flash si necesitas espacio extra.
 

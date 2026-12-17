@@ -6,8 +6,9 @@
 #   - Baudrate: 9600 8N1
 #
 # IMPORTANTE (Flash 1 MiB / OTA 468 KiB):
-#   Se omite `web_server` intencionadamente para que el binario quepa con margen en la
-#   partición de 468 KiB y las actualizaciones OTA funcionen sin problemas.
+#   Se omiten `web_server` y `captive_portal` intencionadamente porque arrastran
+#   `ESPAsyncWebServer`, `AsyncTCP` y `DNSServer` (~35-45 KiB), superando la partición
+#   `XIP1` de 468 KiB al compilar con `ac_hi`. Sin ellos entra con margen y conserva OTA.
 
 esphome:
   name: daitsu-ac
@@ -34,7 +35,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:  # Reutiliza automáticamente api.encryption.key (ESPHome 2026.x Noise OTA)
 
 wifi:
   ssid: !secret wifi_ssid
@@ -43,7 +44,7 @@ wifi:
     ssid: "Daitsu AC Fallback"
     password: !secret ap_fallback_password
 
-captive_portal:
+# `captive_portal:` omitido por límite de flash (468 KiB XIP1)
 
 external_components:
   - source: github://reivajpg/AC-Hisense@main
@@ -77,5 +78,5 @@ climate:
     enable_humidity: false  # Cambiar a true si tu unidad Daitsu reporta humedad interior
     led_switch:
       name: "Display LED"
-    command_sound:
+    sound_switch:
       name: "Sonido comandos"

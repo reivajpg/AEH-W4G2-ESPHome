@@ -8,13 +8,18 @@ Documentación completa, ingeniería inversa del firmware original y configuraci
 > - [x] Copia de seguridad completa de la flash original (1 MiB) y eFuse (256 B) con `ltchiptool`.
 > - [x] Compilación y primer flasheo exitoso de **ESPHome 2026.10.2** (`UF2` en `OTA 1`) con actualizaciones **OTA** operativas.
 > - [x] Ingeniería inversa del dump original (`S1798.6.03.08.CM`): confirmación de pines UART/RS-485 (`PA23`, `PA18`, `PA14`) y extracción de la tabla completa de 55 campos del protocolo `F4 F5 ... F4 FB`.
-> - [ ] Prueba en vivo conectado al split Daitsu con el componente `ac_hi` / `hisense` (con `flow_control_pin: PA14` activado) y verificación de todas las entidades en Home Assistant.
+> - [x] Compilación y actualización OTA exitosa del firmware completo `ac_hi` (`95,8 %` Flash, `14,1 %` RAM) con `flow_control_pin: PA14`.
+> - [ ] Prueba en vivo conectado al split Daitsu y verificación de todas las funciones y entidades en Home Assistant.
 
 ---
 
 ## Resumen del hardware (AEH-W4G2)
 
-Datos verificados directamente mediante `ltchiptool` y análisis del dump de flash y eFuse de este módulo:
+Datos verificados directamente mediante `ltchiptool` y análisis del dump de flash y eFuse de este módulo (PCB **Hisense MW11 / `M2741E4(MW11.01) V1.00`**, carcasa **`AEH-W4G2 HARDWARE: V1.00`**):
+
+| Vista frontal (PCB + carcasa) | Vista trasera (pads soldados `UART2` / `5V` / `GND`) |
+|---|---|
+| ![PCB frontal y carcasa AEH-W4G2](docs/images/aeh-w4g2-pcb-front-case.jpg) | ![PCB trasera con cables de programación soldados](docs/images/aeh-w4g2-pcb-back-wiring.jpg) |
 
 | Parámetro | Valor verificado |
 |---|---|
@@ -38,6 +43,9 @@ w4g2-esphome/
 │   ├── flashing-guide.md               # Guía paso a paso: conexión, Download Mode, CH340 y ltchiptool
 │   ├── firmware-analysis.md            # Ingeniería inversa del dump 1 MiB + eFuse y tabla completa del protocolo
 │   ├── images/
+│   │   ├── aeh-w4g2-pcb-front-case.jpg # PCB frontal (blindaje RF + RS-485 + JST) y carcasa AEH-W4G2
+│   │   ├── aeh-w4g2-pcb-back-wiring.jpg# Macro trasero de la PCB MW11.01 con pads soldados
+│   │   ├── aeh-w4g2-workbench-setup.jpg# Montaje completo en banco con adaptador USB-TTL
 │   │   ├── ltchiptool-read-flash.jpg   # Captura de lectura del backup original (1 MiB)
 │   │   └── ltchiptool-write-uf2.png    # Captura de escritura del firmware ESPHome (.uf2)
 │   └── logs/
@@ -70,7 +78,7 @@ w4g2-esphome/
 
 ## Configuraciones de ESPHome
 
-> **Límite crítico de flash (468 KiB):** al tener una flash de 1 MiB con dos ranuras OTA (`479.232 B` útiles cada una), evita activar `web_server: version: 3` junto al componente `climate`, ya que solo el firmware base con `web_server` ya ocupa el **95,5 %** (`457.516 B`). Sin `web_server`, el componente completo de climatización entra con margen suficiente para mantener OTA funcionando.
+> **Límite crítico de flash (468 KiB):** al tener una flash de 1 MiB con dos ranuras OTA (`479.232 B` útiles cada una), evita activar `web_server` **y `captive_portal`** junto al componente `ac_hi`: `captive_portal` arrastra `ESPAsyncWebServer`, `AsyncTCP` y `DNSServer` (~35–45 KiB), provocando un desbordamiento en `XIP1`. Sin ambos, `ac_hi` compila con margen suficiente y mantiene OTA operativo.
 
 1. Copia [`esphome/secrets.yaml.example`](esphome/secrets.yaml.example) a `esphome/secrets.yaml` y rellena tus credenciales.
 2. Elige la configuración que prefieras:
