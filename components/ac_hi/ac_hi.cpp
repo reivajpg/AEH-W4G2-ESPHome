@@ -10,6 +10,9 @@
 #ifdef USE_LIBRETINY
 #include <libretiny.h>
 #endif
+#if defined(LT_RTL8710B) && LT_RTL8710B
+extern "C" void ac_hi_rtl8710b_fix_uart0_rx();
+#endif
 
 // Native ESP-IDF memory metrics for ESP32 (including ESP32-C3).
 #if defined(USE_ESP32)
@@ -212,6 +215,12 @@ void ACHIClimate::setup() {
     // On RTL8710B (AEH-W4G2), PA14 defaults to SWD_CLK; release SWD/JTAG so PA14 works as GPIO.
     lt_set_debug_mode(DEBUG_MODE_OFF);
   }
+#endif
+#if defined(LT_RTL8710B) && LT_RTL8710B
+  // Workaround for LibreTiny v1.13.0 realtek-ambz regression where SerialClass::configure()
+  // calls UART_Init() after beginPrivate(), clearing UART0 RX enable and RUART_IER_ERBI IRQ.
+  ac_hi_rtl8710b_fix_uart0_rx();
+  ESP_LOGI(TAG, "RTL8710B: re-enabled UART0 RX and ERBI interrupt (LibreTiny v1.13 workaround)");
 #endif
   for (GPIOPin *p : {flow_control_pin_, de_pin_, re_pin_}) {
     if (p != nullptr) {
@@ -1765,7 +1774,7 @@ void ACHIClimate::send_logical_frame_(const std::vector<uint8_t> &logical, const
 #ifdef USE_LIBRETINY
   const bool has_rs485_dir = (flow_control_pin_ != nullptr || de_pin_ != nullptr || re_pin_ != nullptr);
   if (has_rs485_dir) {
-    delay(5);  // Matches stock Hisense firmware TX-enable guard (0x06655E)
+    delay(2);  // Short TX-enable settle guard for RS-485 transceiver
   }
   const uint32_t tx_start_us = micros();
 #endif

@@ -209,7 +209,9 @@ El análisis confirma que el protocolo del AEH-W4G2 de Daitsu coincide **exactam
 
 1. **Componente `ac_hi` incluido en este repositorio (`components/ac_hi`, basado en `Druidblack/AC-Hisense` / `artshevchenko/AC-Hi`) — Recomendado:**
    - Usa `tx_pin: PA23` (`GPIO23`), `rx_pin: PA18` (`GPIO18`), **`flow_control_pin: PA14` (`GPIO14`)**, `9600 8N1`.
-   - Incluye adaptación específica para **RTL8710B (LibreTiny)**: libera `PA14` de `SWD_CLK` (`lt_set_debug_mode(DEBUG_MODE_OFF)`) y añade la guarda real de transmisión RS-485 (`5 ms` previos y espera del tiempo completo en línea a 9600 baudios tras `flush()`).
+   - Incluye adaptación específica para **RTL8710B (LibreTiny v1.13.0)**:
+     - **Parche de regresión `UART0 RX` en LibreTiny v1.13.0** (`rtl8710b_uart_rx_fix.c`): en LibreTiny v1.13.0, `SerialClass::begin()` ejecuta `beginPrivate()` (que habilita `UART_RxCmd` y la interrupción `RUART_IER_ERBI`) *antes* que `configure()` (que llama a `UART_Init()`, borrando `DLH_INTCR` y dejando el RX de `UART0` completamente mudo aunque el TX funcione). Al reactivar `UART_RxCmd(UART0_DEV, ENABLE)` y `UART_INTConfig(UART0_DEV, RUART_IER_ERBI, ENABLE)` en `setup()`, se restaura la recepción sin tener que bajar a LibreTiny v1.11.0.
+     - Libera `PA14` de `SWD_CLK` (`lt_set_debug_mode(DEBUG_MODE_OFF)`) y añade la guarda real de transmisión RS-485 tras `flush()`.
    - Implementa polling `0x66 0x00`, escritura `0x65 0x00`, validación CRC16, `adaptive_startup`, `ack_state_sync`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `QUIET`, `+8 °C`), `led_switch`, `sound_switch` y telemetría avanzada.
 2. **[`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) — Alternativa ligera:**
    - Mismo protocolo (`0x66 0x00` / `0x65 0x00`) y pines (`PA23`/`PA18`/`PA14`), menor huella de flash si necesitas espacio extra.
