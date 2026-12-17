@@ -6,6 +6,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-100%25%20Local-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![SoC](https://img.shields.io/badge/SoC-RTL8710BL%20(AmebaZ)-0070C0)](https://docs.libretiny.eu/)
 [![LibreTiny](https://img.shields.io/badge/LibreTiny-v1.13%2Fv1.14%20RX%20Fixed-2EA44F)](components/ac_hi/rtl8710b_uart_rx_fix.c)
+[![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
 
 Documentación completa, ingeniería inversa del firmware original y componente autocontenido de **ESPHome** para sustituir el firmware cloud de Hisense/ConnectLife en el módulo Wi-Fi **AEH-W4G2** (usado en aires acondicionados **Daitsu** / **Hisense** OEM) por control **100 % local** en **Home Assistant**, sin modificar la placa del aire acondicionado y conservando actualizaciones **OTA**.
 

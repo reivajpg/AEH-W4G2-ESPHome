@@ -6,6 +6,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-100%25%20Local-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![SoC](https://img.shields.io/badge/SoC-RTL8710BL%20(AmebaZ)-0070C0)](https://docs.libretiny.eu/)
 [![LibreTiny](https://img.shields.io/badge/LibreTiny-v1.13%2Fv1.14%20RX%20Fixed-2EA44F)](components/ac_hi/rtl8710b_uart_rx_fix.c)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Complete flashing guide, stock firmware reverse engineering, and a **self-contained ESPHome external component** to replace the proprietary Hisense/ConnectLife cloud firmware on the **AEH-W4G2** (`RTL8710BL` / `RTL8710B`) Wi-Fi dongle — used in **Hisense**, **Daitsu**, and OEM split air conditioners — with **100% local control in Home Assistant**, encrypted **OTA updates**, and **zero modification to the AC mainboard**.
 
