@@ -316,6 +316,7 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   void set_enable_presets(bool v) { enable_presets_ = v; }
   void set_supports_vertical_swing(bool v) { supports_vertical_swing_ = v; }
   void set_supports_horizontal_swing(bool v) { supports_horizontal_swing_ = v; }
+  void set_room_temperature_offset(float offset) { room_temperature_offset_ = offset; }
   // Set false to restore the exact pre-stage-4 fixed 10-second startup guard.
   void set_adaptive_startup(bool v) { adaptive_startup_ = v; }
   // Stage 5: parse full write-response snapshots, then verify with a 0x66 poll.
@@ -831,6 +832,7 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   bool enable_presets_{true};
   bool supports_vertical_swing_{true};
   bool supports_horizontal_swing_{true};
+  float room_temperature_offset_{0.0f};
 
   // For debugging (optional)
   std::vector<uint8_t> last_status_frame_;

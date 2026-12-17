@@ -2555,7 +2555,7 @@ void ACHIClimate::parse_status_102_(const std::vector<uint8_t> &b, bool from_wri
     target_c_ = 24;
   }
 
-  current_temperature = static_cast<float>(decoded_current_c);
+  current_temperature = static_cast<float>(decoded_current_c) + room_temperature_offset_;
 
 #ifdef USE_SENSOR
   publish_sensor_if_changed_(pipe_sensor_, b[IDX_PIPE_TEMP]);

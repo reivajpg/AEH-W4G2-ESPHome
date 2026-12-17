@@ -80,6 +80,7 @@ climate:
     enable_humidity: false          # DS-12KKD WIFI reporta humidity=0
     supports_vertical_swing: true   # Lama vertical motorizada
     supports_horizontal_swing: false  # Aletas horizontales manuales (no motorizadas)
+    room_temperature_offset: -2.0   # Compensa el sesgo +2 °C del sensor en el techo (ajusta a gusto)
 
     # --- Controles de configuración ---
     led_switch:
