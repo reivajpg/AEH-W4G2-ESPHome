@@ -37,8 +37,10 @@ Datos verificados directamente mediante `ltchiptool` y análisis del dump de fla
 ## Estructura del repositorio
 
 ```text
-w4g2-esphome/
+aeh-w4g2-esphome/
 ├── README.md                           # Este documento
+├── components/
+│   └── ac_hi/                          # Componente ESPHome autocontenido (con parches RS-485 RTL8710B)
 ├── docs/
 │   ├── flashing-guide.md               # Guía paso a paso: conexión, Download Mode, CH340 y ltchiptool
 │   ├── firmware-analysis.md            # Ingeniería inversa del dump 1 MiB + eFuse y tabla completa del protocolo
@@ -52,7 +54,7 @@ w4g2-esphome/
 │       └── esphome-build-example.txt   # Log real de compilación con ESPHome 2026.10.2 + LibreTiny v1.13.0
 ├── esphome/
 │   ├── daitsu-ac-base-ota.yaml         # Firmware mínimo de arranque (Wi-Fi + OTA + sniffer UART)
-│   ├── daitsu-ac-hisense.yaml          # Config recomendada con ac_hi (reivajpg/AC-Hisense) + PA14
+│   ├── daitsu-ac-hisense.yaml          # Config recomendada con ac_hi (este repositorio) + PA14
 │   ├── daitsu-ac-pio2398.yaml          # Config ligera alternativa con pio2398/W4G2 + PA14
 │   └── secrets.yaml.example            # Plantilla de credenciales (copiar a secrets.yaml)
 └── tools/
@@ -82,7 +84,7 @@ w4g2-esphome/
 
 1. Copia [`esphome/secrets.yaml.example`](esphome/secrets.yaml.example) a `esphome/secrets.yaml` y rellena tus credenciales.
 2. Elige la configuración que prefieras:
-   - **Recomendada (más completa):** [`esphome/daitsu-ac-hisense.yaml`](esphome/daitsu-ac-hisense.yaml) — usa [`reivajpg/AC-Hisense`](https://github.com/reivajpg/AC-Hisense) (`ac_hi`) con `flow_control_pin: PA14`, presets (`ECO`, `BOOST`, `SLEEP`, `QUIET`, `+8 °C`), LED y sonido.
+   - **Recomendada (autocontenida y más completa):** [`esphome/daitsu-ac-hisense.yaml`](esphome/daitsu-ac-hisense.yaml) — usa el componente `ac_hi` incluido en este mismo repositorio (`github://reivajpg/aeh-w4g2-esphome@main`) con `flow_control_pin: PA14`, parches de temporización RS-485/SWD para RTL8710B, presets (`ECO`, `BOOST`, `SLEEP`, `QUIET`, `+8 °C`), LED y sonido.
    - **Alternativa ligera:** [`esphome/daitsu-ac-pio2398.yaml`](esphome/daitsu-ac-pio2398.yaml) — usa [`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) con `flow_control_pin: PA14`.
    - **Base mínima / depuración UART:** [`esphome/daitsu-ac-base-ota.yaml`](esphome/daitsu-ac-base-ota.yaml) — configuración usada inicialmente para validar Wi-Fi, OTA y capturar tramas `F4 F5 ... F4 FB`.
 
@@ -101,6 +103,6 @@ Los backups binarios de la flash (`*.bin`), el eFuse y las credenciales locales 
 
 ## Créditos y referencias
 
-- [reivajpg/AC-Hisense](https://github.com/reivajpg/AC-Hisense) (fork de [Druidblack/AC-Hisense](https://github.com/Druidblack/AC-Hisense) / [artshevchenko/AC-Hi](https://github.com/artshevchenko/AC-Hi))
+- [Druidblack/AC-Hisense](https://github.com/Druidblack/AC-Hisense) y [artshevchenko/AC-Hi](https://github.com/artshevchenko/AC-Hi) — Base original del componente `ac_hi` integrado en `components/ac_hi/`
 - [pio2398/W4G2](https://github.com/pio2398/W4G2) — Documentación inicial de flasheo del AEH-W4G2 y parche `RingBufferFix`
 - [LibreTiny](https://docs.libretiny.eu/) y [`ltchiptool`](https://github.com/libretiny-eu/ltchiptool)

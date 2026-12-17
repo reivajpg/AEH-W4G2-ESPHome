@@ -207,8 +207,9 @@ El firmware original contiene una tabla estática de **55 registros** de 12 byte
 
 El análisis confirma que el protocolo del AEH-W4G2 de Daitsu coincide **exactamente** con el protocolo implementado por:
 
-1. **[`reivajpg/AC-Hisense`](https://github.com/reivajpg/AC-Hisense) (`ac_hi`) — Recomendado:**
-   - Usa `tx_pin: GPIO23` (`PA23`), `rx_pin: GPIO18` (`PA18`), **`flow_control_pin: GPIO14` (`PA14`)**, `9600 8N1`.
+1. **Componente `ac_hi` incluido en este repositorio (`components/ac_hi`, basado en `Druidblack/AC-Hisense` / `artshevchenko/AC-Hi`) — Recomendado:**
+   - Usa `tx_pin: PA23` (`GPIO23`), `rx_pin: PA18` (`GPIO18`), **`flow_control_pin: PA14` (`GPIO14`)**, `9600 8N1`.
+   - Incluye adaptación específica para **RTL8710B (LibreTiny)**: libera `PA14` de `SWD_CLK` (`lt_set_debug_mode(DEBUG_MODE_OFF)`) y añade la guarda real de transmisión RS-485 (`5 ms` previos y espera del tiempo completo en línea a 9600 baudios tras `flush()`).
    - Implementa polling `0x66 0x00`, escritura `0x65 0x00`, validación CRC16, `adaptive_startup`, `ack_state_sync`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `QUIET`, `+8 °C`), `led_switch`, `sound_switch` y telemetría avanzada.
 2. **[`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) — Alternativa ligera:**
    - Mismo protocolo (`0x66 0x00` / `0x65 0x00`) y pines (`PA23`/`PA18`/`PA14`), menor huella de flash si necesitas espacio extra.

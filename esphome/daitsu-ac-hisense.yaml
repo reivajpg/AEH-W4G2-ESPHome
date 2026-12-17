@@ -1,5 +1,6 @@
 # Configuración recomendada de producción para Daitsu AC con módulo AEH-W4G2
-# Componente: reivajpg/AC-Hisense (ac_hi) — Pines verificados en el dump original del firmware:
+# Componente: ac_hi integrado en este repositorio (reivajpg/aeh-w4g2-esphome)
+# Pines verificados en el dump original del firmware:
 #   - UART TX: PA23 (GPIO23)
 #   - UART RX: PA18 (GPIO18)
 #   - RS-485 DE/RE (flow_control_pin): PA14 (GPIO14)
@@ -40,14 +41,11 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-  ap:
-    ssid: "Daitsu AC Fallback"
-    password: !secret ap_fallback_password
 
-# `captive_portal:` omitido por límite de flash (468 KiB XIP1)
+# `captive_portal:` y `ap:` omitidos por límite de flash (468 KiB XIP1)
 
 external_components:
-  - source: github://reivajpg/AC-Hisense@main
+  - source: github://reivajpg/aeh-w4g2-esphome@main
     components: [ac_hi]
     refresh: 1d
 
