@@ -1,0 +1,21 @@
+# Dumps binarios del módulo (contienen credenciales Wi-Fi, MAC y claves del fabricante)
+*.bin
+*.uf2
+*.elf
+*.hex
+
+# Archivos locales personales / secretos de ESPHome
+secrets.yaml
+**/secrets.yaml
+daitsu-ac.yaml
+daitsu-ac-install.txt
+historial del chat.txt
+
+# Artefactos de compilación de ESPHome / PlatformIO
+.esphome/
+.pio/
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store
+Thumbs.db

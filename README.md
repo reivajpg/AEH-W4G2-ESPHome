@@ -1,0 +1,98 @@
+# Daitsu AC — Migración de módulo Wi-Fi AEH-W4G2 a ESPHome (Control 100 % Local)
+
+Documentación completa, ingeniería inversa del firmware original y configuraciones de **ESPHome** para sustituir el firmware cloud de Hisense/ConnectLife en el módulo Wi-Fi **AEH-W4G2** (usado en aires acondicionados **Daitsu** / **Hisense** OEM) por control 100 % local en **Home Assistant**.
+
+> **Estado actual del proyecto**
+> - [x] Captura de logs por `UART2` e identificación real del hardware (`RTL8710BL` / 1 MiB Flash).
+> - [x] Entrada fiable en *Download Mode* (`TX2 → GND` al encender) y resolución del bug de baudios con CH340.
+> - [x] Copia de seguridad completa de la flash original (1 MiB) y eFuse (256 B) con `ltchiptool`.
+> - [x] Compilación y primer flasheo exitoso de **ESPHome 2026.10.2** (`UF2` en `OTA 1`) con actualizaciones **OTA** operativas.
+> - [x] Ingeniería inversa del dump original (`S1798.6.03.08.CM`): confirmación de pines UART/RS-485 (`PA23`, `PA18`, `PA14`) y extracción de la tabla completa de 55 campos del protocolo `F4 F5 ... F4 FB`.
+> - [ ] Prueba en vivo conectado al split Daitsu con el componente `ac_hi` / `hisense` (con `flow_control_pin: PA14` activado) y verificación de todas las entidades en Home Assistant.
+
+---
+
+## Resumen del hardware (AEH-W4G2)
+
+Datos verificados directamente mediante `ltchiptool` y análisis del dump de flash y eFuse de este módulo:
+
+| Parámetro | Valor verificado |
+|---|---|
+| **Módulo** | Hisense / Daitsu **AEH-W4G2** |
+| **SoC** | Realtek **RTL8710BL** (`CHIPID: 0xF7`, familia AmebaZ / `RTL8710B`, reportado en ROM como `<RTL8195A>`) |
+| **Memoria Flash** | **1 MiB** (`0x100000`, JEDEC `C8 40 14` — GigaDevice GD25Q80) |
+| **Particiones OTA** | `OTA1 @ 0x00B000` y `OTA2 @ 0x080000` (**468 KiB máximos por firmware**) |
+| **Firmware original** | `HISENSE_VERSION: S1798.6.03.08.CM` (compilado `Dec 8 2023`, nube `ac-eu-link.hijuconn.com:443`) |
+| **Interfaz hacia el AC** | UART a **9600 baudios, 8N1** sobre transceptor **RS-485 half-duplex** |
+| **Pines verificados en firmware** | `TX = PA23` (`GPIO23`), `RX = PA18` (`GPIO18`), **RS-485 DE/RE = `PA14` (`GPIO14`)** |
+| **Consola / Flasheo (`UART2`)** | `LOG_TX = PA30` (`TX2`), `LOG_RX = PA29` (`RX2`), `GND`, alimentación **5 V** por conector principal |
+
+---
+
+## Estructura del repositorio
+
+```text
+w4g2-esphome/
+├── README.md                           # Este documento
+├── docs/
+│   ├── flashing-guide.md               # Guía paso a paso: conexión, Download Mode, CH340 y ltchiptool
+│   ├── firmware-analysis.md            # Ingeniería inversa del dump 1 MiB + eFuse y tabla completa del protocolo
+│   ├── images/
+│   │   ├── ltchiptool-read-flash.jpg   # Captura de lectura del backup original (1 MiB)
+│   │   └── ltchiptool-write-uf2.png    # Captura de escritura del firmware ESPHome (.uf2)
+│   └── logs/
+│       └── esphome-build-example.txt   # Log real de compilación con ESPHome 2026.10.2 + LibreTiny v1.13.0
+├── esphome/
+│   ├── daitsu-ac-base-ota.yaml         # Firmware mínimo de arranque (Wi-Fi + OTA + sniffer UART)
+│   ├── daitsu-ac-hisense.yaml          # Config recomendada con ac_hi (reivajpg/AC-Hisense) + PA14
+│   ├── daitsu-ac-pio2398.yaml          # Config ligera alternativa con pio2398/W4G2 + PA14
+│   └── secrets.yaml.example            # Plantilla de credenciales (copiar a secrets.yaml)
+└── tools/
+    └── decode_hisense_frame.py         # Decodificador/validador de tramas F4 F5 ... F4 FB
+```
+
+---
+
+## Guías y documentación
+
+1. **[Guía de flasheo y recuperación (`docs/flashing-guide.md`)](docs/flashing-guide.md)**
+   - Cómo entrar en *Download Mode* sin pin `CEN` (evitando alimentación parásita y brownouts).
+   - Solución al error `Timeout in read(1024) - not enough data received (1023)` con adaptadores **CH340** (lectura a `115200`/`230400`, **escritura a `115200`**).
+   - Backup de Flash + eFuse y carga del `.uf2` con `ltchiptool v4.15.0`.
+
+2. **[Análisis del firmware original y protocolo (`docs/firmware-analysis.md`)](docs/firmware-analysis.md)**
+   - Mapa real de la flash de 1 MiB (`IMG1`, `System Data`, `OTA1`, `OTA2`, `NVRAM`) y contenido del eFuse.
+   - Desensamblado de `uart_init` (`0x067FE4`) y `set_device_rs485` (`0x067FAC`): confirmación de `PA23`, `PA18`, `PA14` (DE/RE con guardas de 5 ms) y `9600 8N1`.
+   - Formato de trama `F4 F5 ... F4 FB`, checksum de 16 bits y comandos (`0x0A 0x04`, `0x07 0x01`, `0x66 0x40`, `0x66 0x00`, `0x65 0x00`, `0x65 0x03`).
+   - Tabla completa de **55 campos AC** (extraída de `0x06A342`) y **18 campos deshumidificador** (`0x06A5D6`).
+
+---
+
+## Configuraciones de ESPHome
+
+> **Límite crítico de flash (468 KiB):** al tener una flash de 1 MiB con dos ranuras OTA (`479.232 B` útiles cada una), evita activar `web_server: version: 3` junto al componente `climate`, ya que solo el firmware base con `web_server` ya ocupa el **95,5 %** (`457.516 B`). Sin `web_server`, el componente completo de climatización entra con margen suficiente para mantener OTA funcionando.
+
+1. Copia [`esphome/secrets.yaml.example`](esphome/secrets.yaml.example) a `esphome/secrets.yaml` y rellena tus credenciales.
+2. Elige la configuración que prefieras:
+   - **Recomendada (más completa):** [`esphome/daitsu-ac-hisense.yaml`](esphome/daitsu-ac-hisense.yaml) — usa [`reivajpg/AC-Hisense`](https://github.com/reivajpg/AC-Hisense) (`ac_hi`) con `flow_control_pin: PA14`, presets (`ECO`, `BOOST`, `SLEEP`, `QUIET`, `+8 °C`), LED y sonido.
+   - **Alternativa ligera:** [`esphome/daitsu-ac-pio2398.yaml`](esphome/daitsu-ac-pio2398.yaml) — usa [`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) con `flow_control_pin: PA14`.
+   - **Base mínima / depuración UART:** [`esphome/daitsu-ac-base-ota.yaml`](esphome/daitsu-ac-base-ota.yaml) — configuración usada inicialmente para validar Wi-Fi, OTA y capturar tramas `F4 F5 ... F4 FB`.
+
+---
+
+## Seguridad y privacidad
+
+Los backups binarios de la flash (`*.bin`), el eFuse y las credenciales locales están excluidos explícitamente en [`.gitignore`](.gitignore) porque contienen:
+- SSID y contraseña Wi-Fi almacenados por el firmware original.
+- Claves del dispositivo (`PUB key`, `DEV_FEATURE_CODE`, `serial_no`, `phone_id`, dirección MAC).
+- Claves de cifrado de API/OTA de ESPHome.
+
+**Nunca subas tus dumps `.bin` ni tu `secrets.yaml` a un repositorio público.**
+
+---
+
+## Créditos y referencias
+
+- [reivajpg/AC-Hisense](https://github.com/reivajpg/AC-Hisense) (fork de [Druidblack/AC-Hisense](https://github.com/Druidblack/AC-Hisense) / [artshevchenko/AC-Hi](https://github.com/artshevchenko/AC-Hi))
+- [pio2398/W4G2](https://github.com/pio2398/W4G2) — Documentación inicial de flasheo del AEH-W4G2 y parche `RingBufferFix`
+- [LibreTiny](https://docs.libretiny.eu/) y [`ltchiptool`](https://github.com/libretiny-eu/ltchiptool)

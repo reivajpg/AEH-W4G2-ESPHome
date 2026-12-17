@@ -1,0 +1,57 @@
+# Configuración base mínima para el primer flasheo UF2 y validación OTA / sniffer UART
+# Hardware verificado: AEH-W4G2 (Realtek RTL8710BL, Flash 1 MiB, particiones OTA de 468 KiB)
+#
+# NOTA: Esta configuración NO incluye todavía el bloque `climate:` y con `web_server: version: 3`
+# ocupa ~95.5% de la partición de 468 KiB. Úsala solo para el primer flasheo o para capturar
+# tramas raw `F4 F5 ... F4 FB`. Para uso diario con Home Assistant, usa `daitsu-ac-hisense.yaml`.
+
+esphome:
+  name: daitsu-ac
+  friendly_name: Daitsu AC
+  platformio_options:
+    platform_packages:
+      # Parche obligatorio para RTL8710B (LibreTiny issue #154)
+      - framework-arduino-api @ https://github.com/hn/ArduinoCore-API#RingBufferFix
+
+safe_mode:
+  num_attempts: 3
+
+rtl87xx:
+  board: generic-rtl8710bn-2mb-468k
+  family: RTL8710B
+
+logger:
+  level: DEBUG
+  # baud_rate: 0 # Descomenta si necesitas liberar el puerto serie de logs
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Daitsu AC Fallback"
+    password: !secret ap_fallback_password
+
+captive_portal:
+
+# Sniffer UART hacia el aire acondicionado (solo lectura pasiva)
+uart:
+  id: ac_uart
+  tx_pin: PA23
+  rx_pin: PA18
+  baud_rate: 9600
+  debug:
+    direction: BOTH
+    dummy_receiver: true
+    after:
+      delimiter: [0xF4, 0xFB]
+    sequence:
+      - lambda: |-
+          UARTDebug::log_hex(direction, bytes, ' ');

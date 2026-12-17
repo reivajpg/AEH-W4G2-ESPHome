@@ -1,0 +1,86 @@
+# Configuración alternativa ligera para Daitsu AC con módulo AEH-W4G2
+# Componente: pio2398/W4G2 (hisense)
+# Útil si prefieres una implementación más compacta en Flash (468 KiB) o para comparar
+# el comportamiento frente a `ac_hi`.
+
+esphome:
+  name: daitsu-ac
+  friendly_name: Daitsu AC
+  platformio_options:
+    platform_packages:
+      # Parche obligatorio para RTL8710B (LibreTiny issue #154)
+      - framework-arduino-api @ https://github.com/hn/ArduinoCore-API#RingBufferFix
+
+safe_mode:
+  num_attempts: 3
+
+rtl87xx:
+  board: generic-rtl8710bn-2mb-468k
+  family: RTL8710B
+
+logger:
+  level: DEBUG
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Daitsu AC Fallback"
+    password: !secret ap_fallback_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/pio2398/W4G2.git
+    components: [hisense]
+
+uart:
+  id: mod_bus
+  tx_pin: PA23
+  rx_pin: PA18
+  baud_rate: 9600
+  # Para depurar tramas raw, pon `dummy_receiver: false` cuando `climate` está activo:
+  debug:
+    direction: BOTH
+    dummy_receiver: false
+    after:
+      delimiter: [0xF4, 0xFB]
+    sequence:
+      - lambda: |-
+          UARTDebug::log_hex(direction, bytes, ' ');
+
+climate:
+  - platform: hisense
+    id: daitsu_climate
+    name: "Aire Acondicionado"
+    uart_id: mod_bus
+    flow_control_pin: PA14  # Imprescindible en AEH-W4G2 (transceptor RS-485 half-duplex)
+
+sensor:
+  - platform: hisense
+    hisense_id: daitsu_climate
+    indoor_temperature:
+      name: "Temperatura Interior"
+    indoor_coil_temperature:
+      name: "Temperatura Batería Interior"
+    outdoor_temperature:
+      name: "Temperatura Exterior"
+    outdoor_coil_temperature:
+      name: "Temperatura Batería Exterior"
+
+switch:
+  - platform: hisense
+    hisense_id: daitsu_climate
+    hisens_display:
+      name: "Display LED"
