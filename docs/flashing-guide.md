@@ -1,65 +1,67 @@
-# Guía de flasheo del módulo AEH-W4G2 (RTL8710BL) con `ltchiptool`
+# AEH-W4G2 (`RTL8710BL`) Flashing & Backup Guide with `ltchiptool`
 
-Esta guía resume el procedimiento verificado paso a paso para leer el backup completo (Flash 1 MiB + eFuse) y programar **ESPHome** en el módulo Wi-Fi **AEH-W4G2** usando un adaptador USB-TTL económico (**CH340**).
+🌐 **English** | [Español](es/flashing-guide.md)
 
----
-
-## 1. Requisitos
-
-- Módulo **AEH-W4G2** desmontado de la unidad interior del aire acondicionado.
-- Adaptador **USB-TTL a 3,3 V** (probado con **WCH CH340**, también recomendados FT232RL, CP2102 o CH343).
-  > ⚠️ **Nunca apliques 5 V a los pines `TX2`/`RX2`**, el RTL8710BL trabaja con lógica de **3,3 V**.
-- Fuente estable de **5 V** para alimentar el módulo por su conector principal (el AEH-W4G2 incorpora su propio regulador DC-DC de 5 V → 3,3 V).
-  > ⚠️ **Evita alimentar el módulo desde el pin `3.3V` del adaptador USB-TTL**: al encender el Wi-Fi se producen picos de consumo y reinicios en bucle (*brownout*), visibles en el log como reinicios repetidos tras `RTL8195A[Driver]: set ssid [...]`.
-- [`ltchiptool`](https://github.com/libretiny-eu/ltchiptool) (probado con **v4.15.0** en Windows).
+This guide documents the verified step-by-step process to read a full backup (1 MiB Flash + 256 B eFuse) and flash **ESPHome** onto a Hisense / Daitsu **AEH-W4G2** Wi-Fi module using an inexpensive **CH340** USB-TTL adapter.
 
 ---
 
-## 2. Conexiones (`UART2` de consola/programación)
+## 1. Requirements
 
-| Módulo AEH-W4G2 | Adaptador USB-TTL (3,3 V) / Fuente | Notas |
+- **AEH-W4G2** Wi-Fi module removed from the indoor air conditioner unit.
+- **3.3 V USB-TTL adapter** (tested with **WCH CH340**; FT232RL, CP2102, or CH343 also work great).
+  > ⚠️ **Never apply 5 V to `TX2`/`RX2`**, as the RTL8710BL uses **3.3 V logic levels**.
+- Stable **5 V power supply** connected to the module's main power connector (the AEH-W4G2 has an onboard 5 V → 3.3 V DC-DC regulator).
+  > ⚠️ **Do NOT power the module from the USB-TTL adapter's `3.3V` pin**: Wi-Fi TX current spikes cause continuous brownout boot loops (visible in logs as repeated resets right after `RTL8195A[Driver]: set ssid [...]`).
+- [`ltchiptool`](https://github.com/libretiny-eu/ltchiptool) (tested with **v4.15.0** on Windows).
+
+---
+
+## 2. Wiring (`UART2` Console & Flashing Interface)
+
+| AEH-W4G2 Module | 3.3 V USB-TTL / Power Supply | Notes |
 |---|---|---|
-| `5V` (conector principal) | Fuente externa `+5V` | Alimentación principal estable |
-| `GND` | `GND` común (fuente + USB-TTL) | Imprescindible compartir masa |
-| `TX2` (`PA30` / `LOG_TX`) | `RX` del USB-TTL | También se usa puenteado a `GND` para entrar en *Download Mode* |
-| `RX2` (`PA29` / `LOG_RX`) | `TX` del USB-TTL | Desconectar al cortar 5 V si produce alimentación parásita |
+| `5V` (main connector) | External `+5V` supply | Stable main power |
+| `GND` | Common `GND` (PSU + USB-TTL) | Shared ground is mandatory |
+| `TX2` (`PA30` / `LOG_TX`) | USB-TTL `RX` | Also shorted to `GND` at power-up for *Download Mode* |
+| `RX2` (`PA29` / `LOG_RX`) | USB-TTL `TX` | Disconnect briefly when power-cycling if back-powering occurs |
 
-### Fotos reales de los puntos de soldadura y montaje en banco
+### Real Solder Points & Bench Setup
 
-| Pads soldados en la cara trasera (`MW11.01`) | Cara frontal y carcasa (`AEH-W4G2 V1.00`) |
+| Soldered Pads on Back Side (`MW11.01`) | Front Side & Casing (`AEH-W4G2 V1.00`) |
 |---|---|
-| ![Pads soldados en PCB trasera AEH-W4G2](images/aeh-w4g2-pcb-back-wiring.jpg) | ![PCB frontal y carcasa AEH-W4G2](images/aeh-w4g2-pcb-front-case.jpg) |
+| ![AEH-W4G2 back PCB soldered pads](images/aeh-w4g2-pcb-back-wiring.jpg) | ![AEH-W4G2 front PCB and case](images/aeh-w4g2-pcb-front-case.jpg) |
 
-![Montaje completo en banco de pruebas con protoboard](images/aeh-w4g2-workbench-setup.jpg)
-
----
-
-## 3. Cómo entrar en modo programación (*Download Mode*)
-
-El **RTL8710B** no dispone de un pin `GPIO0` como los ESP8266/ESP32. El bootloader ROM entra en modo descarga si detecta **`TX2` (`LOG_TX` / `PA30`) conectado a `GND` durante el arranque**. Como el pin `CEN` (reset) no es accesible fácilmente en el AEH-W4G2, se realiza por ciclo de alimentación:
-
-1. **Desconecta la alimentación de 5 V** del módulo AEH-W4G2.
-   - Si tu adaptador USB-TTL inyecta corriente parásita por `TX → RX2`, desconecta también `RX2` un instante (o espera 3–5 segundos) para garantizar un reset completo.
-2. **Desconecta `TX2`** del pin `RX` del adaptador USB-TTL y **puentea `TX2` directamente a `GND`**.
-   - No lo puentees en paralelo con el USB-TTL conectado si el adaptador tiene pull-up fuerte.
-3. **Conecta la alimentación de 5 V** al módulo.
-4. **Espera ~1 segundo**.
-5. **Sin quitar la alimentación**, desconecta `TX2` de `GND` y vuelve a conectar **`TX2 → RX`** (y `RX2 → TX`) en el adaptador USB-TTL.
-
-### Verificación rápida
-
-- Si abres una consola serie a `115200` baudios:
-  - **En Download Mode (correcto):** NO aparece `<RTL8195A>ROM:[V0.1]`. Solo aparecen pequeños bloques de caracteres basura cada ~1 s (el bootloader ROM intentando enlazar a `1.500.000` baudios).
-  - **Arranque normal (incorrecto):** vuelve a salir `<RTL8195A>ROM:[V0.1]` y el log de Hisense. Repite desde el paso 1 comprobando la alimentación parásita.
-- **Cierra la consola serie** y asegúrate de desmarcar **Auto Open** en la pestaña *Terminal* de `ltchiptool` antes de pulsar *Start*.
+![Full breadboard bench setup with USB-TTL adapter](images/aeh-w4g2-workbench-setup.jpg)
 
 ---
 
-## 4. Ajustes probados en `ltchiptool v4.15.0` (con CH340)
+## 3. Entering *Download Mode* (No `CEN` Pin Required)
 
-### Problema conocido con CH340 (`not enough data received (1023)`)
+Unlike ESP8266/ESP32 boards, the **RTL8710B** has no `GPIO0` boot strap. Its ROM bootloader enters *Download Mode* when **`TX2` (`LOG_TX` / `PA30`) is held to `GND` during power-up**. Because the `CEN` reset pin is not exposed on the AEH-W4G2 pads, use a clean power cycle:
 
-Si dejas `Flashing (read/write)` en `Default` (`460800` baudios), el CH340 suele perder 1 byte en cada bloque de 1024 bytes debido a su error de reloj (~2,1 %) y su pequeño buffer RX:
+1. **Disconnect 5 V power** from the AEH-W4G2.
+   - If your USB-TTL adapter back-powers the chip through `TX → RX2`, briefly disconnect `RX2` (or wait 3–5 seconds) to guarantee a full reset.
+2. **Disconnect `TX2`** from the USB-TTL `RX` pin and **short `TX2` directly to `GND`**.
+   - Avoid shorting it while still connected to USB-TTL `RX` if your adapter has a strong pull-up.
+3. **Apply 5 V power** to the module.
+4. **Wait ~1 second**.
+5. **Without removing power**, release `TX2` from `GND` and reconnect **`TX2 → RX`** (and `RX2 → TX`) on the USB-TTL adapter.
+
+### Quick Verification
+
+- Opening a serial monitor at `115200` baud:
+  - **In Download Mode (good):** `<RTL8195A>ROM:[V0.1]` does **NOT** appear. Only tiny bursts of garbage characters appear roughly every second (the ROM bootloader attempting to link at `1,500,000` baud).
+  - **Normal boot (retry):** `<RTL8195A>ROM:[V0.1]` and Hisense boot logs appear. Repeat from Step 1 and make sure there is no parasitic power via `RX2`.
+- **Close any serial monitor** and uncheck **Auto Open** in `ltchiptool`'s *Terminal* tab before clicking *Start*.
+
+---
+
+## 4. Verified `ltchiptool v4.15.0` Settings (CH340 Fix)
+
+### Known CH340 Issue (`not enough data received (1023)`)
+
+Leaving `Flashing (read/write)` on `Default` (`460800` baud) commonly causes CH340 adapters to drop 1 byte per 1024-byte block due to clock drift (~2.1%) and a small RX FIFO:
 
 ```text
 I: Transmission successful (ACK received).
@@ -68,58 +70,58 @@ E: Data read error at 0x9000. Trying 9 more times: Timeout in read(1024) - not e
 W: Dumping failed at 0x9000, discarding 1 blocks...
 ```
 
-### Velocidades verificadas que SÍ funcionan
+### Verified Reliable Baud Rates
 
-| Parámetro en `ltchiptool` | Lectura (Backup) | Escritura (Flasheo `.uf2`) |
+| `ltchiptool` Setting | Reading (Backup) | Writing (`.uf2` Flash) |
 |---|---|---|
 | **Chip family** | `Realtek AmebaZ` | `Realtek AmebaZ` |
 | **Linking** | `Default` (`1500000`) | `Default` (`1500000`) |
-| **Flashing (read/write)** | **`115200`** o **`230400`** | **`115200`** (fiable 100 %) |
-| **Pestaña Terminal → Auto Open** | Desmarcado | Desmarcado |
+| **Flashing (read/write)** | **`115200`** or **`230400`** | **`115200`** (100% reliable) |
+| **Terminal tab → Auto Open** | Unchecked | Unchecked |
 
-> **Importante:** tras cada operación (o si una operación falla), el chip ya cambió su velocidad interna. Haz siempre un **ciclo limpio de Download Mode** (sección 3) antes de lanzar la siguiente operación.
+> **Important:** After every operation (or after any failed attempt), the ROM bootloader has already changed its internal baud rate. Always perform a **fresh Download Mode power cycle** (Section 3) before starting the next operation.
 
 ---
 
-## 5. Paso a paso: Backup y flasheo
+## 5. Step-by-Step: Backup & Flashing
 
-### 5.1. Comprobar información del chip
+### 5.1. Verify Chip Info
 
-1. Entra en *Download Mode*.
-2. En `ltchiptool`: selecciona tu puerto COM, `Chip family: Realtek AmebaZ`, marca **Get chip info** y pulsa **Start**.
-3. Deberías ver:
-   - `Chip info: Unknown 0xF7` (corresponde a **RTL8710BL**)
+1. Enter *Download Mode*.
+2. In `ltchiptool`: select your COM port, set `Chip family: Realtek AmebaZ`, select **Get chip info**, and click **Start**.
+3. Expected output:
+   - `Chip info: Unknown 0xF7` (**RTL8710BL**)
    - Flash ID `C8 40 14` (**1 MiB**)
-   - `OTA2 Address: 0x8080000` (ranuras OTA de 468 KiB)
+   - `OTA2 Address: 0x8080000` (468 KiB OTA slots)
 
-### 5.2. Hacer copia de seguridad (Flash 1 MiB + eFuse)
+### 5.2. Back Up Stock Flash (1 MiB) & eFuse (256 B)
 
-1. Haz un ciclo limpio de *Download Mode*.
-2. Selecciona **Read flash** con `Flashing (read/write): 115200` (o `230400`) y pulsa **Start**.
-   - Guarda el archivo resultante de exactamente **1.048.576 bytes (1 MiB)** en un lugar seguro (fuera del repositorio público).
+1. Perform a clean *Download Mode* power cycle.
+2. Select **Read flash**, set `Flashing (read/write): 115200` (or `230400`), and click **Start**.
+   - Save the resulting **1,048,576-byte (1 MiB)** file somewhere safe (never upload it publicly!).
 
-![Lectura de la flash original de 1 MiB con ltchiptool](images/ltchiptool-read-flash.jpg)
+![Reading the 1 MiB stock flash backup with ltchiptool](images/ltchiptool-read-flash.jpg)
 
-3. Haz otro ciclo limpio de *Download Mode* y ejecuta **Read eFuse** para guardar los **256 bytes** del eFuse.
+3. Perform another *Download Mode* power cycle and run **Read eFuse** to back up the **256-byte** eFuse image.
 
-### 5.3. Compilar y flashear ESPHome (`.uf2`)
+### 5.3. Build & Flash ESPHome (`.uf2`)
 
-1. Compila tu YAML de ESPHome (por ejemplo [`esphome/daitsu-ac-base-ota.yaml`](../esphome/daitsu-ac-base-ota.yaml) o [`esphome/daitsu-ac-hisense.yaml`](../esphome/daitsu-ac-hisense.yaml)) y descarga el binario **`.uf2`** (`Manual Download → Factory / UF2`).
-   - Verifica en el log de compilación que el uso de Flash sea `< 100 %` de los **479.232 bytes** (`generic-rtl8710bn-2mb-468k`). **Nunca uses placas de `788k`**, sobrescribirían la flash de 1 MiB.
-2. Haz un ciclo limpio de *Download Mode*.
-3. En `ltchiptool`:
-   - Selecciona **Write flash / identify file** y carga tu archivo `.uf2`.
-   - Configura **Linking: `Default`** y **Flashing (read/write): `115200`**.
-   - Pulsa **Start** y espera a que complete la escritura en `OTA 1 (0x00B000)`.
+1. Build your ESPHome YAML (e.g., [`esphome/daitsu-ac-base-ota.yaml`](../esphome/daitsu-ac-base-ota.yaml) or [`esphome/daitsu-ac-hisense.yaml`](../esphome/daitsu-ac-hisense.yaml)) and download the **`.uf2`** binary (`Manual Download → Factory / UF2`).
+   - Verify in the build log that Flash usage is `< 100%` of **479,232 bytes** (`generic-rtl8710bn-2mb-468k`). **Never use a `788k` board profile**, as it exceeds the 1 MiB flash layout.
+2. Perform a clean *Download Mode* power cycle.
+3. In `ltchiptool`:
+   - Select **Write flash / identify file** and load your `.uf2` file.
+   - Set **Linking: `Default`** and **Flashing (read/write): `115200`**.
+   - Click **Start** and wait for flashing into `OTA 1 (0x00B000)` to complete.
 
-![Flasheo del firmware UF2 de ESPHome con ltchiptool](images/ltchiptool-write-uf2.png)
+![Flashing ESPHome UF2 firmware with ltchiptool](images/ltchiptool-write-uf2.png)
 
-4. Reinicia el módulo (desconecta y vuelve a conectar 5 V sin puentear `TX2`). El módulo arrancará con ESPHome, se conectará a tu Wi-Fi y a partir de ese momento podrás actualizarlo directamente por **OTA** sin volver a soldar ni conectar el USB-TTL.
+4. Power-cycle the module normally (without shorting `TX2`). It will boot ESPHome, connect to your Wi-Fi, and from this point on all future updates can be done wirelessly over **OTA**.
 
 ---
 
-## 6. Restaurar el firmware original (si alguna vez lo necesitas)
+## 6. Restoring the Stock Firmware
 
-Si quieres devolver el módulo al estado de fábrica de Hisense/Daitsu:
-1. Entra en *Download Mode*.
-2. En `ltchiptool`, selecciona **Write flash / identify file**, elige tu backup de 1 MiB (`Start address: 0x0`, `Flashing: 115200`) y pulsa **Start**.
+To revert the module back to factory Hisense / Daitsu firmware at any time:
+1. Enter *Download Mode*.
+2. In `ltchiptool`, choose **Write flash / identify file**, select your 1 MiB backup (`Start address: 0x0`, `Flashing: 115200`), and click **Start**.
