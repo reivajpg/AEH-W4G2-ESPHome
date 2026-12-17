@@ -209,10 +209,14 @@ El análisis confirma que el protocolo del AEH-W4G2 de Daitsu coincide **exactam
 
 1. **Componente `ac_hi` incluido en este repositorio (`components/ac_hi`, basado en `Druidblack/AC-Hisense` / `artshevchenko/AC-Hi`) — Recomendado:**
    - Usa `tx_pin: PA23` (`GPIO23`), `rx_pin: PA18` (`GPIO18`), **`flow_control_pin: PA14` (`GPIO14`)**, `9600 8N1`.
-   - Incluye adaptación específica para **RTL8710B (LibreTiny v1.13.0)**:
-     - **Parche de regresión `UART0 RX` en LibreTiny v1.13.0** (`rtl8710b_uart_rx_fix.c`): en LibreTiny v1.13.0, `SerialClass::begin()` ejecuta `beginPrivate()` (que habilita `UART_RxCmd` y la interrupción `RUART_IER_ERBI`) *antes* que `configure()` (que llama a `UART_Init()`, borrando `DLH_INTCR` y dejando el RX de `UART0` completamente mudo aunque el TX funcione). Al reactivar `UART_RxCmd(UART0_DEV, ENABLE)` y `UART_INTConfig(UART0_DEV, RUART_IER_ERBI, ENABLE)` en `setup()`, se restaura la recepción sin tener que bajar a LibreTiny v1.11.0.
+   - Incluye adaptación específica para **RTL8710B (LibreTiny v1.13.0 / v1.14.0)**:
+     - **Parche de regresión `UART0 RX` en LibreTiny v1.13.0 / v1.14.0** (`rtl8710b_uart_rx_fix.c`): en LibreTiny `v1.13.0` y `v1.14.0`, `SerialClass::begin()` ejecuta `beginPrivate()` (que habilita `UART_RxCmd` y la interrupción `RUART_IER_ERBI`) *antes* que `configure()` (que llama a `UART_Init()`, borrando `DLH_INTCR` y dejando el RX de `UART0` completamente mudo aunque el TX funcione). Al reactivar `UART_RxCmd(UART0_DEV, ENABLE)` y `UART_INTConfig(UART0_DEV, RUART_IER_ERBI, ENABLE)` en `setup()`, se restaura la recepción sin tener que bajar a LibreTiny `v1.11.0`.
      - Libera `PA14` de `SWD_CLK` (`lt_set_debug_mode(DEBUG_MODE_OFF)`) y añade la guarda real de transmisión RS-485 tras `flush()`.
    - Implementa polling `0x66 0x00`, escritura `0x65 0x00`, validación CRC16, `adaptive_startup`, `ack_state_sync`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `QUIET`, `+8 °C`), `led_switch`, `sound_switch` y telemetría avanzada.
+   - **Particularidades verificadas en vivo en Daitsu `DS-12KKD WIFI` (SW `272` / Proto `534`, trama larga `0x66/0x00` de 160 bytes con `len=0x97`):**
+     - `byte 60` (`current`): corriente RMS de la unidad exterior en **décimas de amperio (`0,1 A`)** con pasos de `0,2 A` (`12` → `1,2 A`, `16` → `1,6 A`, `48` → `4,8 A`). Contrastado frente a disyuntor inteligente: `1,6 A` exterior + `~0,18 A` de la unidad interior (`25–40 W` nominales) = `1,78 A` totales exactos.
+     - `bytes 55–56` (BE) y `144–145` (LE): son idénticos punto por punto a `byte 60 × 100` (`800`..`4800`, es decir, **miliamperios `mA`**, no vatios activos `W`). Como el factor de potencia real varía entre `~0,48` al ralentí (`20 Hz`, `200 W` / `1,78 A`) y `~0,96` en carga media/alta (`565 W` / `2,50 A`), este registro no debe exponerse como potencia activa en vatios.
+     - `bytes 45` y `46`: están intercambiados respecto al etiquetado por defecto de `ac_hi` (`byte 45` = batería/evaporador exterior, `-2 °C` a 81 Hz y `10 °C` a 20 Hz en calefacción; `byte 46` = descarga del compresor, `53–76 °C` a 81 Hz y `35 °C` a 20 Hz).
 2. **[`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) — Alternativa ligera:**
    - Mismo protocolo (`0x66 0x00` / `0x65 0x00`) y pines (`PA23`/`PA18`/`PA14`), menor huella de flash si necesitas espacio extra.
 

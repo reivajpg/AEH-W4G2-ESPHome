@@ -9,7 +9,8 @@ Documentación completa, ingeniería inversa del firmware original y configuraci
 > - [x] Compilación y primer flasheo exitoso de **ESPHome 2026.10.2** (`UF2` en `OTA 1`) con actualizaciones **OTA** operativas.
 > - [x] Ingeniería inversa del dump original (`S1798.6.03.08.CM`): confirmación de pines UART/RS-485 (`PA23`, `PA18`, `PA14`) y extracción de la tabla completa de 55 campos del protocolo `F4 F5 ... F4 FB`.
 > - [x] Compilación y actualización OTA exitosa del firmware completo `ac_hi` (`95,8 %` Flash, `14,1 %` RAM) con `flow_control_pin: PA14`.
-> - [ ] Prueba en vivo conectado al split Daitsu y verificación de todas las funciones y entidades en Home Assistant.
+> - [x] Diagnóstico y parche de regresión `UART0 RX` en LibreTiny `v1.13.0` / `v1.14.0` (`rtl8710b_uart_rx_fix.c`): recepción bidireccional completa verificada en vivo en **Daitsu DS-12KKD WIFI**.
+> - [x] Adaptación del YAML específico para **Daitsu DS-12KKD WIFI** (solo swing vertical, escalado de corriente `0,1 A`, corrección de etiquetas de temperatura exterior/descarga y limpieza de entidades en Home Assistant).
 
 ---
 
@@ -24,6 +25,7 @@ Datos verificados directamente mediante `ltchiptool` y análisis del dump de fla
 | Parámetro | Valor verificado |
 |---|---|
 | **Módulo** | Hisense / Daitsu **AEH-W4G2** |
+| **Unidad AC probada** | **Daitsu DS-12KKD WIFI** (3400 W frío / 3800 W calor, R32, Eurofred, SW `272` / Proto `534`) |
 | **SoC** | Realtek **RTL8710BL** (`CHIPID: 0xF7`, familia AmebaZ / `RTL8710B`, reportado en ROM como `<RTL8195A>`) |
 | **Memoria Flash** | **1 MiB** (`0x100000`, JEDEC `C8 40 14` — GigaDevice GD25Q80) |
 | **Particiones OTA** | `OTA1 @ 0x00B000` y `OTA2 @ 0x080000` (**468 KiB máximos por firmware**) |
@@ -31,6 +33,16 @@ Datos verificados directamente mediante `ltchiptool` y análisis del dump de fla
 | **Interfaz hacia el AC** | UART a **9600 baudios, 8N1** sobre transceptor **RS-485 half-duplex** |
 | **Pines verificados en firmware** | `TX = PA23` (`GPIO23`), `RX = PA18` (`GPIO18`), **RS-485 DE/RE = `PA14` (`GPIO14`)** |
 | **Consola / Flasheo (`UART2`)** | `LOG_TX = PA30` (`TX2`), `LOG_RX = PA29` (`RX2`), `GND`, alimentación **5 V** por conector principal |
+
+### Unidad probada: Daitsu DS-12KKD WIFI
+
+| Unidad interior en funcionamiento (control local HA) | Placa de características (`DS-12KKD WIFI`) |
+|---|---|
+| ![Unidad interior Daitsu DS-12KKD WIFI](docs/images/daitsu-ds12kkd-indoor-unit.jpg) | ![Etiqueta Daitsu DS-12KKD WIFI](docs/images/daitsu-ds12kkd-label.jpg) |
+
+Capacidades verificadas en vivo mediante trama `0x66/0x40` (`len=44`):
+- **Soportado:** modos `HEAT`, `COOL`, `DRY`, `FAN_ONLY`, `AUTO`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `Quiet`, `+8 °C`), oscilación **vertical** motorizada, `Display LED`, `Sonido comandos`, telemetría completa (temperatura interior, batería interior, exterior, batería exterior, descarga compresor, frecuencia compresor, voltaje y corriente).
+- **No soportado por el modelo:** oscilación horizontal motorizada (`supports_horizontal_swing: false`), sensor de humedad (`humidity=0`), Hi-Nano (`purify=0`), posicionamiento 8-pasos (`swing8=0`).
 
 ---
 
@@ -48,6 +60,8 @@ aeh-w4g2-esphome/
 │   │   ├── aeh-w4g2-pcb-front-case.jpg # PCB frontal (blindaje RF + RS-485 + JST) y carcasa AEH-W4G2
 │   │   ├── aeh-w4g2-pcb-back-wiring.jpg# Macro trasero de la PCB MW11.01 con pads soldados
 │   │   ├── aeh-w4g2-workbench-setup.jpg# Montaje completo en banco con adaptador USB-TTL
+│   │   ├── daitsu-ds12kkd-indoor-unit.jpg # Unidad interior Daitsu DS-12KKD WIFI operando en local
+│   │   ├── daitsu-ds12kkd-label.jpg    # Placa técnica Daitsu DS-12KKD WIFI (sin código de serie)
 │   │   ├── ltchiptool-read-flash.jpg   # Captura de lectura del backup original (1 MiB)
 │   │   └── ltchiptool-write-uf2.png    # Captura de escritura del firmware ESPHome (.uf2)
 │   └── logs/

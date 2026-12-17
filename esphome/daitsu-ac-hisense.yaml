@@ -1,10 +1,14 @@
-# Configuración recomendada de producción para Daitsu AC con módulo AEH-W4G2
+# Configuración de producción para Daitsu DS-12KKD WIFI con módulo AEH-W4G2
 # Componente: ac_hi integrado en este repositorio (reivajpg/aeh-w4g2-esphome)
 # Pines verificados en el dump original del firmware:
 #   - UART TX: PA23 (GPIO23)
 #   - UART RX: PA18 (GPIO18)
 #   - RS-485 DE/RE (flow_control_pin): PA14 (GPIO14)
 #   - Baudrate: 9600 8N1
+#
+# Capacidades reales reportadas por el Daitsu DS-12KKD WIFI (0x66/0x40, SW 272 / Proto 534):
+#   heat=1 eco=1 quiet=1 8C=1 humidity=0 purify=0 ai=0 fan_inf=0 swing8=0 follow=0
+#   Solo oscilación vertical motorizada (sin swing horizontal motorizado).
 #
 # IMPORTANTE (Flash 1 MiB / OTA 468 KiB):
 #   Se omiten `web_server` y `captive_portal` intencionadamente porque arrastran
@@ -71,10 +75,132 @@ climate:
     name: "Aire Acondicionado"
     uart_id: ac_uart
     flow_control_pin: PA14  # Pin DE/RE RS-485 verificado en firmware original (0x067FAC)
-    update_interval: 2s
+    update_interval: 3s
     enable_presets: true
-    enable_humidity: false  # Cambiar a true si tu unidad Daitsu reporta humedad interior
+    enable_humidity: false          # DS-12KKD WIFI reporta humidity=0
+    supports_vertical_swing: true   # Lama vertical motorizada
+    supports_horizontal_swing: false  # Aletas horizontales manuales (no motorizadas)
+
+    # --- Controles de configuración ---
     led_switch:
       name: "Display LED"
     sound_switch:
       name: "Sonido comandos"
+    memory_switch:
+      name: "Memoria último modo"
+    sleep_program:
+      name: "Programa Sleep"
+
+    # --- Sensores principales (adaptados a Daitsu DS-12KKD WIFI) ---
+    room_temperature:
+      name: "Temperatura Interior"
+    set_temperature:
+      name: "Temperatura Consigna"
+    pipe_temperature:
+      name: "Temperatura Batería Interior"
+    outdoor_temperature:
+      name: "Temperatura Exterior"
+    # En DS-12KKD WIFI (Proto 534 / SW 272), los bytes 45 y 46 están intercambiados
+    # respecto al mapeo por defecto de ac_hi:
+    #   byte 45 = batería exterior (-2 °C en calor a 81 Hz, 10 °C a 20 Hz)
+    #   byte 46 = descarga del compresor (53-76 °C a 81 Hz, 35 °C a 20 Hz)
+    compressor_discharge_temperature:
+      name: "Temperatura Batería Exterior"
+    outdoor_condenser_temperature:
+      name: "Temperatura Descarga Compresor"
+    compressor_frequency_actual:
+      name: "Frecuencia Compresor"
+
+    # --- Telemetría eléctrica ---
+    voltage:
+      name: "Voltaje"
+    # En DS-12KKD WIFI, el byte 60 es la corriente RMS de la unidad exterior en 0.1 A
+    # (resolución de 0.2 A). Contrastado con disyuntor inteligente:
+    #   16 -> 1.6 A exterior (+ ~0.18 A unidad interior = 1.78 A totales en disyuntor)
+    current:
+      name: "Corriente Exterior"
+      accuracy_decimals: 1
+      filters:
+        - multiply: 0.1
+    # En DS-12KKD WIFI, bytes 55-56 (y 144-145) siempre son exactamente byte60 * 100
+    # (miliamperios mA, NO vatios activos W). Además el factor de potencia varía de ~0.48
+    # a 20 Hz hasta ~0.96 en carga media/alta, por lo que no se puede escalar linealmente a W.
+    # Se deshabilita por defecto para no mostrar vatios erróneos en Home Assistant.
+    power:
+      name: "Potencia (crudo AC - mA)"
+      disabled_by_default: true
+      entity_category: diagnostic
+
+    # --- Sensores duplicados o de código interno (ocultos por defecto en HA) ---
+    compressor_frequency:
+      name: "Compressor Frequency"
+      disabled_by_default: true
+      entity_category: diagnostic
+    compressor_frequency_set:
+      name: "Compressor Frequency Set"
+      disabled_by_default: true
+      entity_category: diagnostic
+    compressor_frequency_command:
+      name: "Compressor Frequency Command"
+      disabled_by_default: true
+      entity_category: diagnostic
+    mode_code:
+      name: "AC Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    wind:
+      name: "Wind Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    sleep_stage:
+      name: "Sleep Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    quiet:
+      name: "Quiet Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    turbo:
+      name: "Turbo Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    economy:
+      name: "Economy Mode Code"
+      disabled_by_default: true
+      entity_category: diagnostic
+    swing_up_down:
+      name: "Swing Up-Down"
+      disabled_by_default: true
+      entity_category: diagnostic
+    swing_left_right:
+      name: "Swing Left-Right"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_status:
+      name: "Power Status"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_on_timer:
+      name: "Power-on Timer"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_off_timer:
+      name: "Power-off Timer"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_on_timer_active:
+      name: "Power-on Timer Active"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_off_timer_active:
+      name: "Power-off Timer Active"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_on_timer_remaining:
+      name: "Power-on Timer Remaining"
+      disabled_by_default: true
+      entity_category: diagnostic
+    power_off_timer_remaining:
+      name: "Power-off Timer Remaining"
+      disabled_by_default: true
+      entity_category: diagnostic
