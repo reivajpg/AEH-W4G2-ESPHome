@@ -80,7 +80,11 @@ climate:
     enable_humidity: false          # DS-12KKD WIFI reporta humidity=0
     supports_vertical_swing: true   # Lama vertical motorizada
     supports_horizontal_swing: false  # Aletas horizontales manuales (no motorizadas)
-    room_temperature_offset: -2.0   # Compensa el sesgo +2 °C del sensor en el techo (ajusta a gusto)
+    # Compensación nativa por protocolo Hisense (t_temp_compensate, -7..+7 °C).
+    # Se envía automáticamente al split desde el módulo Wi-Fi (sin tocar la placa del AC).
+    native_temp_compensate: -2
+    # Alternativa solo en software (si el split no aplica t_temp_compensate):
+    # room_temperature_offset: -2.0
 
     # --- Controles de configuración ---
     led_switch:

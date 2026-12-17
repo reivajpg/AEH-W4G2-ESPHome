@@ -35,6 +35,7 @@ CONF_ENABLE_PRESETS = "enable_presets"
 CONF_SUPPORTS_VERTICAL_SWING = "supports_vertical_swing"
 CONF_SUPPORTS_HORIZONTAL_SWING = "supports_horizontal_swing"
 CONF_ROOM_TEMPERATURE_OFFSET = "room_temperature_offset"
+CONF_NATIVE_TEMP_COMPENSATE = "native_temp_compensate"
 CONF_ADAPTIVE_STARTUP = "adaptive_startup"
 CONF_ACK_STATE_SYNC = "ack_state_sync"
 CONF_ENABLE_HUMIDITY = "enable_humidity"
@@ -129,6 +130,7 @@ CONFIG_SCHEMA = cv.All(BASE_CLIMATE_SCHEMA.extend({
     cv.Optional(CONF_SUPPORTS_VERTICAL_SWING, default=True): cv.boolean,
     cv.Optional(CONF_SUPPORTS_HORIZONTAL_SWING, default=True): cv.boolean,
     cv.Optional(CONF_ROOM_TEMPERATURE_OFFSET, default=0.0): cv.float_,
+    cv.Optional(CONF_NATIVE_TEMP_COMPENSATE): cv.int_range(min=-7, max=7),
     cv.Optional(CONF_ADAPTIVE_STARTUP, default=True): cv.boolean,
     cv.Optional(CONF_ACK_STATE_SYNC, default=True): cv.boolean,
     cv.Optional(CONF_ENABLE_HUMIDITY, default=True): cv.boolean,
@@ -367,6 +369,8 @@ async def to_code(config):
     cg.add(var.set_supports_vertical_swing(config[CONF_SUPPORTS_VERTICAL_SWING]))
     cg.add(var.set_supports_horizontal_swing(config[CONF_SUPPORTS_HORIZONTAL_SWING]))
     cg.add(var.set_room_temperature_offset(config[CONF_ROOM_TEMPERATURE_OFFSET]))
+    if CONF_NATIVE_TEMP_COMPENSATE in config:
+        cg.add(var.set_native_temp_compensate(config[CONF_NATIVE_TEMP_COMPENSATE]))
     cg.add(var.set_adaptive_startup(config[CONF_ADAPTIVE_STARTUP]))
     cg.add(var.set_ack_state_sync(config[CONF_ACK_STATE_SYNC]))
 
