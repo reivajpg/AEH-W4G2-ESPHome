@@ -235,7 +235,6 @@ enum CommandFieldMask : uint16_t {
   CMD_FIELD_VANE_VERTICAL = 1u << 9,
   CMD_FIELD_VANE_HORIZONTAL = 1u << 10,
   CMD_FIELD_PURIFY = 1u << 11,
-  CMD_FIELD_TEMP_COMP = 1u << 12,
 };
 
 // Bit masks within specific bytes
@@ -318,10 +317,6 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   void set_supports_vertical_swing(bool v) { supports_vertical_swing_ = v; }
   void set_supports_horizontal_swing(bool v) { supports_horizontal_swing_ = v; }
   void set_room_temperature_offset(float offset) { room_temperature_offset_ = offset; }
-  void set_native_temp_compensate(int8_t offset_c) {
-    has_native_temp_compensate_ = true;
-    native_temp_compensate_ = offset_c;
-  }
   // Set false to restore the exact pre-stage-4 fixed 10-second startup guard.
   void set_adaptive_startup(bool v) { adaptive_startup_ = v; }
   // Stage 5: parse full write-response snapshots, then verify with a 0x66 poll.
@@ -838,10 +833,6 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   bool supports_vertical_swing_{true};
   bool supports_horizontal_swing_{true};
   float room_temperature_offset_{0.0f};
-  bool has_native_temp_compensate_{false};
-  int8_t native_temp_compensate_{0};
-  uint8_t temp_comp_attempts_{0};
-  int8_t last_rx_temp_comp_nibble_{-1};
 
   // For debugging (optional)
   std::vector<uint8_t> last_status_frame_;

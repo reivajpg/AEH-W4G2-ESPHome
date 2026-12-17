@@ -1408,15 +1408,6 @@ void ACHIClimate::send_write_changes_() {
   if (sleep_confirmation_pending_)
     sleep_confirmation_target_stage_ = d_sleep_stage_;
   tx_bytes_[IDX_TX_BEEP] = beep_on_next_write_ ? TxValues::BEEP_ON : TxValues::BEEP_OFF;
-  if (fields & CMD_FIELD_TEMP_COMP) {
-    // Stock AEH-W4G2 table entry #11 (0x06A3C6): TX byte 8 (frame[23]),
-    // bit 3 (0x08) = enable, bits 7..4 = 4-bit signed offset (-7..+7 °C).
-    int8_t clamped = native_temp_compensate_;
-    if (clamped < -7) clamped = -7;
-    if (clamped > 7) clamped = 7;
-    const uint8_t nib = static_cast<uint8_t>(clamped) & 0x0Fu;
-    tx_bytes_[IDX_TX_BEEP] |= static_cast<uint8_t>((nib << 4) | 0x08u);
-  }
   apply_device_address_(tx_bytes_);
   calc_and_patch_crc_(tx_bytes_);
   ESP_LOGD(TAG,
@@ -2523,42 +2514,6 @@ void ACHIClimate::parse_status_102_(const std::vector<uint8_t> &b, bool from_wri
   temp_unit_known_ = true;
   if (previous_temp_unit_f != temp_unit_f_) {
     ESP_LOGI(TAG, "AC temperature display unit changed to %s", temp_unit_f_ ? "Fahrenheit" : "Celsius");
-  }
-
-  // Native t_temp_compensate status lives in RX byte 26 bits 7..4 (stock table entry #11).
-  if (!from_write_ack) {
-    const uint8_t rx_comp_nibble = (b[IDX_TEMP_UNIT] >> 4) & 0x0Fu;
-    if (static_cast<int8_t>(rx_comp_nibble) != last_rx_temp_comp_nibble_) {
-      last_rx_temp_comp_nibble_ = static_cast<int8_t>(rx_comp_nibble);
-      ESP_LOGI(TAG, "AC native temp_compensate RX[26]=0x%02X (nibble=0x%X)",
-               b[IDX_TEMP_UNIT], (unsigned) rx_comp_nibble);
-    }
-    if (has_native_temp_compensate_) {
-      int8_t clamped = native_temp_compensate_;
-      if (clamped < -7) clamped = -7;
-      if (clamped > 7) clamped = 7;
-      const uint8_t desired_nib = static_cast<uint8_t>(clamped) & 0x0Fu;
-      if (rx_comp_nibble == desired_nib) {
-        if (temp_comp_attempts_ > 0) {
-          ESP_LOGI(TAG, "AC accepted native t_temp_compensate=%d °C (RX[26]=0x%02X)",
-                   (int) clamped, b[IDX_TEMP_UNIT]);
-          temp_comp_attempts_ = 0;
-        }
-      } else if (!pending_control_ && !writing_lock_ && temp_comp_attempts_ < 3) {
-        pending_command_fields_ |= CMD_FIELD_TEMP_COMP;
-        pending_control_ = true;
-        last_control_ms_ = millis();
-        beep_on_next_write_ = false;
-        temp_comp_attempts_++;
-        ESP_LOGI(TAG, "Sending native t_temp_compensate=%d °C (nibble=0x%X, tx[23]|=0x%02X, attempt %u/3)",
-                 (int) clamped, (unsigned) desired_nib,
-                 (unsigned) ((desired_nib << 4) | 0x08u), (unsigned) temp_comp_attempts_);
-      } else if (temp_comp_attempts_ == 3) {
-        ESP_LOGW(TAG, "AC did not confirm native t_temp_compensate=%d °C (RX[26]=0x%02X); stopping retries",
-                 (int) clamped, b[IDX_TEMP_UNIT]);
-        temp_comp_attempts_ = 4;
-      }
-    }
   }
 
   const uint8_t raw_target_wire = b[IDX_SET_TEMP];
