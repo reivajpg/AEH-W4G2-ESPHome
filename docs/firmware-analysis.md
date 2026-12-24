@@ -221,7 +221,8 @@ Tested against the 160-byte (`len=0x97`) `0x66/0x00` status reply and cross-chec
 - **`byte 60` (`current`):** reports outdoor unit RMS current in **tenths of an amp (`0.1 A`)** with `0.2 A` resolution (`12` → `1.2 A`, `16` → `1.6 A`, `48` → `4.8 A`). Verified against the breaker: `1.6 A` outdoor + `~0.18 A` indoor unit (`25–40 W` rated) = `1.78 A` total.
 - **`bytes 55–56` (BE) & `144–145` (LE) (`power`):** on units with `ac_power_display=0`, these bytes always equal `byte 60 × 100` (`800`..`4800`, i.e. **milliamps `mA`**, not active Watts). Because inverter power factor varies from `~0.48` at 20 Hz (`200 W` / `1.78 A`) to `~0.96` at medium/high load (`565 W` / `2.50 A`), `power` is disabled by default in `esphome/daitsu-ac-hisense.yaml`.
 - **`bytes 45` & `46` (temperatures):** swapped relative to `ac_hi`'s default sensor names on this board (`byte 45` = outdoor coil/evaporator, `-2 °C` at 81 Hz and `10 °C` at 20 Hz in heating; `byte 46` = compressor discharge, `53–76 °C` at 81 Hz and `35 °C` at 20 Hz). Renamed cleanly in `esphome/daitsu-ac-hisense.yaml`.
-- **`t_temp_compensate` (`TX[23]` / `RX[26]`):** tested live (`0xE8` and `0x68`), did not alter `f_temp_in` on this board.
+- **`t_temp_compensate` (`TX[23]` / `RX[26]`) & `t_swing_angle` (`TX[31]` / `RX[34]`):** tested live; neither shifts `f_temp_in` nor moves the louver to fixed positions on this `swing8=0` board (only binary Vertical Swing ON/OFF on `TX[32]` / `RX[35]` is supported).
+- **`f-filter` (`RX[37]` bit 3):** exposed via optional `filter_clean_alert` diagnostic binary sensor.
 
 ### 6.3. Compatible ESPHome Components
 

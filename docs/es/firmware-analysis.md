@@ -219,6 +219,8 @@ El análisis confirma que el protocolo del AEH-W4G2 de Daitsu coincide **exactam
      - `byte 60` (`current`): corriente RMS de la unidad exterior en **décimas de amperio (`0,1 A`)** con pasos de `0,2 A` (`12` → `1,2 A`, `16` → `1,6 A`, `48` → `4,8 A`). Contrastado frente a disyuntor inteligente: `1,6 A` exterior + `~0,18 A` de la unidad interior (`25–40 W` nominales) = `1,78 A` totales exactos.
      - `bytes 55–56` (BE) y `144–145` (LE): son idénticos punto por punto a `byte 60 × 100` (`800`..`4800`, es decir, **miliamperios `mA`**, no vatios activos `W`). Como el factor de potencia real varía entre `~0,48` al ralentí (`20 Hz`, `200 W` / `1,78 A`) y `~0,96` en carga media/alta (`565 W` / `2,50 A`), este registro no debe exponerse como potencia activa en vatios.
      - `bytes 45` y `46`: están intercambiados respecto al etiquetado por defecto de `ac_hi` (`byte 45` = batería/evaporador exterior, `-2 °C` a 81 Hz y `10 °C` a 20 Hz en calefacción; `byte 46` = descarga del compresor, `53–76 °C` a 81 Hz y `35 °C` a 20 Hz).
+     - `t_temp_compensate` (`TX[23]`/`RX[26]`) y `t_swing_angle` (`TX[31]`/`RX[34]`): probados en vivo; esta placa (`swing8=0`) no aplica compensación de temperatura ni posiciones fijas de lama vertical (solo oscilación vertical ON/OFF en `TX[32]`/`RX[35]`).
+     - `f-filter` (`RX[37]` bit 3): expuesto mediante el `binary_sensor` opcional `filter_clean_alert` (`Limpieza de Filtro`).
 2. **[`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) — Alternativa ligera:**
    - Mismo protocolo (`0x66 0x00` / `0x65 0x00`) y pines (`PA23`/`PA18`/`PA14`), menor huella de flash si necesitas espacio extra.
 

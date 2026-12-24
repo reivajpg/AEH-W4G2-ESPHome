@@ -830,7 +830,6 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   ACHIMemorySwitch *memory_switch_{nullptr};
   ACHISleepProgramSelect *sleep_program_select_{nullptr};
   ACHIVerticalVaneSelect *vertical_vane_select_{nullptr};
-  const char *last_published_vertical_vane_{nullptr};
   ACHIHorizontalVaneSelect *horizontal_vane_select_{nullptr};
   ACHIHiNanoSwitch *hi_nano_switch_{nullptr};
 
