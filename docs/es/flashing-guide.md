@@ -48,6 +48,24 @@ El **RTL8710B** no dispone de un pin `GPIO0` como los ESP8266/ESP32. El bootload
 4. **Espera ~1 segundo**.
 5. **Sin quitar la alimentación**, desconecta `TX2` de `GND` y vuelve a conectar **`TX2 → RX`** (y `RX2 → TX`) en el adaptador USB-TTL.
 
+### Alternativa: sin puente, desde la consola del firmware original
+
+Mientras el módulo conserve el **firmware original**, su consola `UART2` puede reiniciarlo directamente en *Download Mode*, sin puentear `TX2 → GND`:
+
+1. Conecta `TX2`, `RX2`, `GND` y `5V` como en la sección 2 y alimenta el módulo normalmente.
+2. Abre una consola serie a **`115200` 8N1**. Verás el log de Hisense, y `?` muestra los comandos disponibles.
+3. Envía:
+
+   ```text
+   reboot uartburn
+   ```
+
+4. **Cierra la consola serie** y usa `ltchiptool` como siempre.
+
+Verificado en dos módulos con firmware original `S1798.6.03.08.CM` (macOS, `ltchiptool v4.15.0`), tanto para el backup como para el primer flasheo de ESPHome. ESPHome no ofrece este comando, así que conserva el método `TX2 → GND` para recuperar el módulo.
+
+> ⚠️ Esa misma consola incluye comandos que borran o escriben la flash y la eFuse. Envía solo `reboot uartburn`.
+
 ### Verificación rápida
 
 - Si abres una consola serie a `115200` baudios:
