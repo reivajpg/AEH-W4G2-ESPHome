@@ -71,6 +71,7 @@ CONF_SOFTWARE_VERSION = "software_version"
 CONF_PROTOCOL_VERSION = "protocol_version"
 CONF_AC_FAULT = "ac_fault"
 CONF_AC_ACTIVE_FAULTS = "ac_active_faults"
+CONF_FILTER_CLEAN = "filter_clean_alert"
 CONF_POWER_ON_TIMER_REMAINING = "power_on_timer_remaining"
 CONF_POWER_OFF_TIMER_REMAINING = "power_off_timer_remaining"
 CONF_POWER_ON_TIMER_ACTIVE = "power_on_timer_active"
@@ -270,6 +271,12 @@ CONFIG_SCHEMA = cv.All(BASE_CLIMATE_SCHEMA.extend({
     ),
     cv.Optional(CONF_AC_ACTIVE_FAULTS, default={CONF_NAME: "AC Active Faults"}): text_sensor.text_sensor_schema(
         icon="mdi:alert-circle-outline",
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    ),
+    # Filter clean reminder from status byte 37 bit 3 (f-filter in stock firmware).
+    cv.Optional(CONF_FILTER_CLEAN): binary_sensor.binary_sensor_schema(
+        device_class="problem",
+        icon="mdi:air-filter",
         entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
     ),
 
@@ -525,6 +532,10 @@ async def to_code(config):
     if conf := config.get(CONF_AC_ACTIVE_FAULTS):
         ts = await text_sensor.new_text_sensor(conf)
         cg.add(var.set_ac_active_faults_text(ts))
+
+    if conf := config.get(CONF_FILTER_CLEAN):
+        bs = await binary_sensor.new_binary_sensor(conf)
+        cg.add(var.set_filter_clean_binary(bs))
 
     if conf := config.get(CONF_POWER_ON_TIMER_ACTIVE):
         bs = await binary_sensor.new_binary_sensor(conf)

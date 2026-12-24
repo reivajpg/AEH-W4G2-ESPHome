@@ -91,6 +91,12 @@ climate:
       name: "Memoria último modo"
     sleep_program:
       name: "Programa Sleep"
+    # Posiciones fijas de lama vertical (t_swing_angle: Bottom..Top + Vertical Swing)
+    vertical_vane_position:
+      name: "Posición Lama Vertical"
+    # Aviso de limpieza de filtro (f-filter, byte 37 bit 3)
+    filter_clean_alert:
+      name: "Limpieza de Filtro"
 
     # --- Sensores principales (adaptados a Daitsu DS-12KKD WIFI) ---
     room_temperature:

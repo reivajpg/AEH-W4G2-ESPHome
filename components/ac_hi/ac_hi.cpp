@@ -1213,7 +1213,7 @@ void ACHIClimate::build_tx_from_pending_fields_(uint16_t fields) {
     }
   }
 
-  if (swing8 && supports_vertical_swing_ && (fields & CMD_FIELD_VANE_VERTICAL))
+  if (supports_vertical_swing_ && (swing8 || vertical_vane_select_ != nullptr) && (fields & CMD_FIELD_VANE_VERTICAL))
     tx_bytes_[IDX_TX_VANE_VERTICAL] = encode_vertical_vane(desired_vertical_vane_code_);
   if (swing8 && supports_horizontal_swing_ && (fields & CMD_FIELD_VANE_HORIZONTAL))
     tx_bytes_[IDX_TX_VANE_HORIZONTAL] = desired_horizontal_vane_code_ * 2 + 1;
@@ -2567,6 +2567,17 @@ void ACHIClimate::parse_status_102_(const std::vector<uint8_t> &b, bool from_wri
   eco_   = (features & ECO_MASK) != 0;
   quiet_ = (b[IDX_RX_QUIET] & QUIET_MASK) != 0;   // byte 36 in status frame
   led_   = (b[IDX_RX_LED] & LED_MASK) != 0;       // byte 37 in status frame
+#ifdef USE_BINARY_SENSOR
+  // Stock AEH-W4G2 table entry #26 (f-filter): RX byte 37 bit 3 (0x08).
+  if (!from_write_ack && filter_clean_binary_ != nullptr) {
+    const bool filter_dirty = (b[IDX_RX_LED] & 0x08) != 0;
+    if (!filter_clean_known_ || filter_clean_state_ != filter_dirty) {
+      filter_clean_known_ = true;
+      filter_clean_state_ = filter_dirty;
+      filter_clean_binary_->publish_state(filter_dirty);
+    }
+  }
+#endif
 
   if (sleep_led_restore_pending_ && !from_write_ack) {
     if (led_) {
@@ -2688,6 +2699,19 @@ void ACHIClimate::parse_status_102_(const std::vector<uint8_t> &b, bool from_wri
     // decoded positions instead of briefly reverting to legacy swing bits.
     if (vertical_vane_known_) updown = vertical_vane_is_swing(vertical_vane_code_);
     if (horizontal_vane_known_) leftright = horizontal_vane_code_ == 0x03;
+  } else if (!from_write_ack && supports_vertical_swing_ && vertical_vane_select_ != nullptr) {
+    // Non-swing8 units (e.g., Daitsu DS-12KKD WIFI): observe independent t_swing_angle (RX[34])
+    // without overriding legacy vertical swing bit RX[35] bit 7.
+    const uint8_t v = b[IDX_RX_VANE_VERTICAL];
+    if (!vertical_vane_known_ || vertical_vane_code_ != v) {
+      ESP_LOGI(TAG, "Vertical vane (t_swing_angle) RX[34]=0x%02X RX[35]=0x%02X (updown=%u)",
+               v, features, (unsigned) updown);
+      vertical_vane_code_ = v;
+      vertical_vane_known_ = true;
+      if (v != VERTICAL_SWING_CODE && vertical_vane_option(v) != nullptr) {
+        last_fixed_vertical_vane_code_ = canonical_vertical_vane(v);
+      }
+    }
   }
   if (!from_write_ack && capabilities_.valid && capabilities_.purify) {
     const bool on = decode_purify(b[IDX_RX_PURIFY]);
@@ -2707,12 +2731,12 @@ void ACHIClimate::parse_status_102_(const std::vector<uint8_t> &b, bool from_wri
     hi_nano_on_ = on;
     hi_nano_known_ = true;
   }
-  if (!from_write_ack) publish_vane_and_purify_state_();
   if (updown && leftright) swing_ = climate::CLIMATE_SWING_BOTH;
   else if (updown) swing_ = climate::CLIMATE_SWING_VERTICAL;
   else if (leftright) swing_ = climate::CLIMATE_SWING_HORIZONTAL;
   else swing_ = climate::CLIMATE_SWING_OFF;
   swing_ = normalize_swing_(swing_);
+  if (!from_write_ack) publish_vane_and_purify_state_();
   if (capabilities_.valid && capabilities_.swing_dir_8) {
     const bool v_pending = vertical_verify_.pending || (pending_command_fields_ & (CMD_FIELD_VANE_VERTICAL | CMD_FIELD_SWING));
     const bool h_pending = horizontal_verify_.pending || (pending_command_fields_ & (CMD_FIELD_VANE_HORIZONTAL | CMD_FIELD_SWING));
@@ -3252,6 +3276,19 @@ void ACHIClimate::publish_vane_and_purify_state_() {
     if (supports_horizontal_swing_ && horizontal_vane_known_ && horizontal_vane_select_ &&
         !horizontal_verify_.pending && !(pending_command_fields_ & (CMD_FIELD_VANE_HORIZONTAL | CMD_FIELD_SWING)))
       horizontal_vane_select_->publish_state(horizontal_vane_option(horizontal_vane_code_));
+  } else if (supports_vertical_swing_ && vertical_vane_select_ &&
+             !(pending_command_fields_ & (CMD_FIELD_VANE_VERTICAL | CMD_FIELD_SWING))) {
+    const bool v_swing = swing_ == climate::CLIMATE_SWING_VERTICAL || swing_ == climate::CLIMATE_SWING_BOTH;
+    const char *opt = nullptr;
+    if (v_swing) {
+      opt = vertical_vane_option(VERTICAL_SWING_CODE);
+    } else if (vertical_vane_known_ && vertical_vane_code_ != VERTICAL_SWING_CODE) {
+      opt = vertical_vane_option(vertical_vane_code_);
+    }
+    if (opt != nullptr && opt != last_published_vertical_vane_) {
+      last_published_vertical_vane_ = opt;
+      vertical_vane_select_->publish_state(opt);
+    }
   }
   if (capabilities_.valid && capabilities_.purify && hi_nano_known_ && hi_nano_switch_ &&
       !hi_nano_verify_.pending && !(pending_command_fields_ & CMD_FIELD_PURIFY))
@@ -3269,7 +3306,9 @@ void ACHIClimate::queue_auxiliary_write_(uint16_t field) {
 }
 
 void ACHIClimate::set_vertical_vane_position(const std::string &value) {
-  if (!supports_vertical_swing_ || !capabilities_.valid || !capabilities_.swing_dir_8 || !vertical_vane_known_) {
+  const bool swing8 = capabilities_.valid && capabilities_.swing_dir_8;
+  if (!supports_vertical_swing_ || (swing8 && !vertical_vane_known_) ||
+      (!swing8 && vertical_vane_select_ == nullptr)) {
     ESP_LOGW(TAG, "Vertical vane control rejected (axis disabled or capability/status not confirmed)");
     publish_vane_and_purify_state_();
     return;
@@ -3281,11 +3320,24 @@ void ACHIClimate::set_vertical_vane_position(const std::string &value) {
     desired_vertical_vane_code_ = code;
     const bool v = vertical_vane_is_swing(code);
     const bool h = d_swing_ == climate::CLIMATE_SWING_HORIZONTAL || d_swing_ == climate::CLIMATE_SWING_BOTH;
+    const auto prev_swing = d_swing_;
     d_swing_ = normalize_swing_(v ? (h ? climate::CLIMATE_SWING_BOTH : climate::CLIMATE_SWING_VERTICAL)
                                 : (h ? climate::CLIMATE_SWING_HORIZONTAL : climate::CLIMATE_SWING_OFF));
     recalc_desired_sig_();
-    if (vertical_vane_select_) vertical_vane_select_->publish_state(value);
-    queue_auxiliary_write_(CMD_FIELD_VANE_VERTICAL);
+    if (vertical_vane_select_) {
+      last_published_vertical_vane_ = vertical_vane_option(code);
+      vertical_vane_select_->publish_state(value);
+    }
+    if (swing8) {
+      queue_auxiliary_write_(CMD_FIELD_VANE_VERTICAL);
+    } else {
+      uint16_t fields = CMD_FIELD_VANE_VERTICAL;
+      if (v || d_swing_ != prev_swing || swing_ != d_swing_)
+        fields |= CMD_FIELD_SWING;
+      ESP_LOGI(TAG, "Sending t_swing_angle TX[31]=0x%02X (%s, legacy_swing=%u)",
+               (unsigned) encode_vertical_vane(code), value.c_str(), (unsigned) v);
+      queue_auxiliary_write_(fields);
+    }
     return;
   }
   ESP_LOGW(TAG, "Invalid vertical vane option: %s", value.c_str());

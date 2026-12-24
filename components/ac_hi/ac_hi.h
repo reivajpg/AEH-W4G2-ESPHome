@@ -407,6 +407,7 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
 
 #ifdef USE_BINARY_SENSOR
   void set_ac_fault_binary(binary_sensor::BinarySensor *b) { ac_fault_binary_ = b; }
+  void set_filter_clean_binary(binary_sensor::BinarySensor *b) { filter_clean_binary_ = b; }
   void set_power_on_timer_active_binary(binary_sensor::BinarySensor *b) { power_on_timer_active_binary_ = b; }
   void set_power_off_timer_active_binary(binary_sensor::BinarySensor *b) { power_off_timer_active_binary_ = b; }
 #endif
@@ -810,6 +811,9 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
 #endif
 #ifdef USE_BINARY_SENSOR
   binary_sensor::BinarySensor *ac_fault_binary_{nullptr};
+  binary_sensor::BinarySensor *filter_clean_binary_{nullptr};
+  bool filter_clean_known_{false};
+  bool filter_clean_state_{false};
   binary_sensor::BinarySensor *power_on_timer_active_binary_{nullptr};
   binary_sensor::BinarySensor *power_off_timer_active_binary_{nullptr};
 #endif
@@ -826,6 +830,7 @@ class ACHIClimate : public climate::Climate, public PollingComponent, public uar
   ACHIMemorySwitch *memory_switch_{nullptr};
   ACHISleepProgramSelect *sleep_program_select_{nullptr};
   ACHIVerticalVaneSelect *vertical_vane_select_{nullptr};
+  const char *last_published_vertical_vane_{nullptr};
   ACHIHorizontalVaneSelect *horizontal_vane_select_{nullptr};
   ACHIHiNanoSwitch *hi_nano_switch_{nullptr};
 
