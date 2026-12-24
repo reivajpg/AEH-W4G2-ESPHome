@@ -16,7 +16,7 @@ Documentación completa, ingeniería inversa del firmware original y componente 
 > - [x] Copia de seguridad completa de la flash original (1 MiB) y eFuse (256 B) con `ltchiptool`.
 > - [x] Compilación y primer flasheo exitoso de **ESPHome** (`UF2` en `OTA 1`) con actualizaciones **OTA** cifradas operativas.
 > - [x] Ingeniería inversa del dump original (`S1798.6.03.08.CM`): confirmación de pines UART/RS-485 (`PA23`, `PA18`, `PA14`) y extracción de la tabla completa de 55 campos del protocolo `F4 F5 ... F4 FB`.
-> - [x] Diagnóstico y parche de regresión `UART0 RX` en **LibreTiny `v1.13.0` / `v1.14.0`** ([`rtl8710b_uart_rx_fix.c`](components/ac_hi/rtl8710b_uart_rx_fix.c)): recepción bidireccional completa verificada en vivo en **Daitsu DS-12KKD WIFI**.
+> - [x] Diagnóstico y parche de regresión `UART0 RX` en **LibreTiny `v1.13.0` / `v1.14.0`** ([`rtl8710b_uart_rx_fix.c`](components/ac_hi/rtl8710b_uart_rx_fix.c), reportado en [libretiny-eu/libretiny#470](https://github.com/libretiny-eu/libretiny/issues/470)): recepción bidireccional completa verificada en vivo en **Daitsu DS-12KKD WIFI**.
 > - [x] Adaptación del YAML específico para **Daitsu DS-12KKD WIFI** (solo swing vertical, escalado de corriente `0,1 A`, corrección de etiquetas de temperatura exterior/descarga y limpieza de entidades en Home Assistant).
 
 ---

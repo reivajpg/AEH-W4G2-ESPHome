@@ -12,7 +12,7 @@ Complete flashing guide, stock firmware reverse engineering, and a **self-contai
 
 > ### Highlights & Fixes Included
 > - **Full 1 MiB stock firmware reverse engineering (`S1798.6.03.08.CM`):** confirmed exact UART & RS-485 pins (`TX=PA23`, `RX=PA18`, `DE/RE=PA14`, `9600 8N1`) and extracted the full 55-field Hisense `F4 F5 ... F4 FB` protocol table.
-> - **Built-in LibreTiny `v1.13.0` / `v1.14.0` `UART0 RX` regression fix ([`rtl8710b_uart_rx_fix.c`](components/ac_hi/rtl8710b_uart_rx_fix.c)):** in LibreTiny `v1.13+` (`realtek-ambz`), `SerialClass::begin()` calls `UART_Init()` *after* enabling `UART0 RX` and `RUART_IER_ERBI`, leaving `UART0 TX` working while `UART0 RX` is completely silent. This repo's `ac_hi` component re-enables `UART0 RX` + `ERBI` automatically, releases `PA14` from SWD (`lt_set_debug_mode(DEBUG_MODE_OFF)`), and guards RS-485 TX timing.
+> - **Built-in LibreTiny `v1.13.0` / `v1.14.0` `UART0 RX` regression fix ([`rtl8710b_uart_rx_fix.c`](components/ac_hi/rtl8710b_uart_rx_fix.c), reported upstream in [libretiny-eu/libretiny#470](https://github.com/libretiny-eu/libretiny/issues/470)):** in LibreTiny `v1.13+` (`realtek-ambz`), `SerialClass::begin()` calls `UART_Init()` *after* enabling `UART0 RX` and `RUART_IER_ERBI`, leaving `UART0 TX` working while `UART0 RX` is completely silent. This repo's `ac_hi` component re-enables `UART0 RX` + `ERBI` automatically, releases `PA14` from SWD (`lt_set_debug_mode(DEBUG_MODE_OFF)`), and guards RS-485 TX timing.
 > - **CH340 flashing fix:** verified `ltchiptool` settings to eliminate `Timeout in read(1024) - not enough data received (1023)`.
 > - **Live-tested end-to-end on Daitsu `DS-12KKD WIFI`** (`SW 272 / Proto 534`) with real-world electrical calibration against a smart circuit breaker.
 

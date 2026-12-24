@@ -207,7 +207,7 @@ The stock firmware stores a static **55-entry** 12-byte table at `0x06A342` mapp
 
 ## 6. ESPHome Integration, LibreTiny `v1.13`/`v1.14` RX Bug & Live Findings
 
-### 6.1. Critical LibreTiny `v1.13.0` / `v1.14.0` `UART0 RX` Regression on `RTL8710B`
+### 6.1. Critical LibreTiny `v1.13.0` / `v1.14.0` `UART0 RX` Regression on `RTL8710B` ([`libretiny#470`](https://github.com/libretiny-eu/libretiny/issues/470))
 
 When running ESPHome `2026.10+` (which ships LibreTiny `v1.13.0` / `v1.14.0`) on `realtek-ambz` (`RTL8710B`), **`UART0 TX` works while `UART0 RX` receives 0 bytes**:
 - In LibreTiny `v1.11.0`, `SerialClass::begin()` ran `configure()` (`UART_Init()`) **before** enabling `UART_RxCmd()` and `RUART_IER_ERBI`.
