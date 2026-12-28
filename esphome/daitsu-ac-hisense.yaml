@@ -18,6 +18,12 @@
 esphome:
   name: daitsu-ac
   friendly_name: Daitsu AC
+  # Opcional: si tras un OTA el módulo tarda >10 s en conectar al Wi-Fi y se reinicia por watchdog,
+  # descomenta este bloque para ampliar el watchdog de LibreTiny a 30 s (PR #1, @nelio12):
+  # on_boot:
+  #   priority: 600
+  #   then:
+  #     - lambda: lt_wdt_enable(30000);
   platformio_options:
     platform_packages:
       # Parche obligatorio para RTL8710B (LibreTiny issue #154)

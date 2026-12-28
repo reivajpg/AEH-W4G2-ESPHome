@@ -13,8 +13,8 @@ Complete flashing guide, stock firmware reverse engineering, and a **self-contai
 > ### Highlights & Fixes Included
 > - **Full 1 MiB stock firmware reverse engineering (`S1798.6.03.08.CM`):** confirmed exact UART & RS-485 pins (`TX=PA23`, `RX=PA18`, `DE/RE=PA14`, `9600 8N1`) and extracted the full 55-field Hisense `F4 F5 ... F4 FB` protocol table.
 > - **Built-in LibreTiny `v1.13.0` / `v1.14.0` `UART0 RX` regression fix ([`rtl8710b_uart_rx_fix.c`](components/ac_hi/rtl8710b_uart_rx_fix.c), reported upstream in [libretiny-eu/libretiny#470](https://github.com/libretiny-eu/libretiny/issues/470)):** in LibreTiny `v1.13+` (`realtek-ambz`), `SerialClass::begin()` calls `UART_Init()` *after* enabling `UART0 RX` and `RUART_IER_ERBI`, leaving `UART0 TX` working while `UART0 RX` is completely silent. This repo's `ac_hi` component re-enables `UART0 RX` + `ERBI` automatically, releases `PA14` from SWD (`lt_set_debug_mode(DEBUG_MODE_OFF)`), and guards RS-485 TX timing.
-> - **CH340 flashing fix:** verified `ltchiptool` settings to eliminate `Timeout in read(1024) - not enough data received (1023)`.
-> - **Live-tested end-to-end on Daitsu `DS-12KKD WIFI`** (`SW 272 / Proto 534`) with real-world electrical calibration against a smart circuit breaker.
+> - **Jumper-free flashing shortcut & CH340 fix:** enter Download Mode from the stock `UART2` console with `reboot uartburn` (no `TX2 → GND` jumper needed while stock firmware is present) plus verified `ltchiptool` baudrates to eliminate CH340 `not enough data received (1023)` errors.
+> - **Confirmed on 3 live AC units:** tested end-to-end on **Daitsu `DS-12KKD WIFI`** (`SW 272 / Proto 534`) and two additional **Hisense split units** (`Proto 534` and `Proto 533`, reported in [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)).
 
 ---
 
@@ -57,8 +57,18 @@ Verified directly via `ltchiptool` and disassembly of the stock 1 MiB dump + 256
 | ![Daitsu DS-12KKD WIFI indoor unit](docs/images/daitsu-ds12kkd-indoor-unit.jpg) | ![Daitsu DS-12KKD WIFI nameplate](docs/images/daitsu-ds12kkd-label.jpg) |
 
 Capabilities confirmed live via `0x66/0x40` (`len=44`):
-- **Supported:** `HEAT`, `COOL`, `DRY`, `FAN_ONLY`, `AUTO`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `Quiet`, `+8 °C`), motorized **vertical** swing, `Display LED`, `Command Sound`, full telemetry (indoor room, indoor coil/pipe, outdoor ambient, outdoor coil, compressor discharge, compressor Hz, mains voltage, outdoor unit RMS current, and 18 fault flags).
+- **Supported:** `HEAT`, `COOL`, `DRY`, `FAN_ONLY`, `AUTO`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `Quiet`, `+8 °C`), motorized **vertical** swing, `Display LED`, `Command Sound`, `Filter Clean Alert` (`f-filter`), full telemetry (indoor room, indoor coil/pipe, outdoor ambient, outdoor coil, compressor discharge, compressor Hz, mains voltage, outdoor unit RMS current, and 18 fault flags).
 - **Not present on this model:** motorized horizontal swing (`supports_horizontal_swing: false`), humidity sensor (`humidity=0`), Hi-Nano ionizer (`purify=0`), 8-position 4D swing (`swing8=0`), active power sensor (`ac_power_display=0`).
+
+### Confirmed Compatible AC Units
+
+| Brand / Model | AC SW / Proto | Capabilities `0x66/0x40` | Notes / Reporter |
+|---|---|---|---|
+| **Daitsu `DS-12KKD WIFI`** | `272` / `534` | `len=44` (`heat=1 eco=1 quiet=1 8C=1 swing8=0`) | Full control, sensors, filter alert, OTA & electrical calibration verified (`@reivajpg`) |
+| **Hisense Split (`128分体空调`)** | `272` / `534` | Long status frame (`power = b[60]*100 + 260`) | Heating, setpoint, status, bytes 45/46 & 60, OTA verified (`@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)) |
+| **Hisense Split (`104冷暖节能无功率`)** | `272` / `533` | `len=37` | Wi-Fi, HA, status & setpoint changes verified (`@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)) |
+
+*(Using this on another Hisense / Daitsu / OEM model? Pull requests adding your model to this table are very welcome!)*
 
 ---
 
@@ -81,6 +91,15 @@ external_components:
    - **Recommended (self-contained, full-featured):** [`esphome/daitsu-ac-hisense.yaml`](esphome/daitsu-ac-hisense.yaml) — uses `components/ac_hi` from this repo with `flow_control_pin: PA14`, the LibreTiny `v1.13`/`v1.14` `UART0 RX` fix, SWD release on `PA14`, presets, and tuned sensors for Daitsu `DS-12KKD WIFI`.
    - **Lightweight alternative:** [`esphome/daitsu-ac-pio2398.yaml`](esphome/daitsu-ac-pio2398.yaml) — uses [`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) with `flow_control_pin: PA14`.
    - **Minimal OTA & UART sniffer:** [`esphome/daitsu-ac-base-ota.yaml`](esphome/daitsu-ac-base-ota.yaml) — minimal firmware for initial bring-up, OTA verification, and `F4 F5 ... F4 FB` frame sniffing.
+
+> **Troubleshooting slow Wi-Fi joins after OTA (watchdog resets):** The Realtek SDK Wi-Fi join can block for up to ~20 s (`RTW_JOIN_TIMEOUT`), while LibreTiny's default watchdog timeout is 10 s. If a module resets mid-join on a slow AP, extend the watchdog at boot (credit `@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)):
+> ```yaml
+> esphome:
+>   on_boot:
+>     priority: 600
+>     then:
+>       - lambda: lt_wdt_enable(30000);
+> ```
 
 ---
 

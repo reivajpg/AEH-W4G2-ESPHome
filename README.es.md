@@ -48,8 +48,18 @@ Datos verificados directamente mediante `ltchiptool` y análisis del dump de fla
 | ![Unidad interior Daitsu DS-12KKD WIFI](docs/images/daitsu-ds12kkd-indoor-unit.jpg) | ![Etiqueta Daitsu DS-12KKD WIFI](docs/images/daitsu-ds12kkd-label.jpg) |
 
 Capacidades verificadas en vivo mediante trama `0x66/0x40` (`len=44`):
-- **Soportado:** modos `HEAT`, `COOL`, `DRY`, `FAN_ONLY`, `AUTO`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `Quiet`, `+8 °C`), oscilación **vertical** motorizada, `Display LED`, `Sonido comandos`, telemetría completa (temperatura interior, batería interior, exterior, batería exterior, descarga compresor, frecuencia compresor, voltaje y corriente exterior).
+- **Soportado:** modos `HEAT`, `COOL`, `DRY`, `FAN_ONLY`, `AUTO`, presets (`ECO`, `BOOST`, `SLEEP` 1–4, `Quiet`, `+8 °C`), oscilación **vertical** motorizada, `Display LED`, `Sonido comandos`, aviso de **Limpieza de Filtro** (`f-filter`), telemetría completa (temperatura interior, batería interior, exterior, batería exterior, descarga compresor, frecuencia compresor, voltaje y corriente exterior).
 - **No soportado por el modelo:** oscilación horizontal motorizada (`supports_horizontal_swing: false`), sensor de humedad (`humidity=0`), Hi-Nano (`purify=0`), posicionamiento 8-pasos (`swing8=0`), potencia activa (`ac_power_display=0`).
+
+### Unidades confirmadas compatibles
+
+| Marca / Modelo | SW AC / Proto | Capacidades `0x66/0x40` | Notas / Reportado por |
+|---|---|---|---|
+| **Daitsu `DS-12KKD WIFI`** | `272` / `534` | `len=44` (`heat=1 eco=1 quiet=1 8C=1 swing8=0`) | Control completo, sensores, aviso de filtro, OTA y calibración eléctrica verificados (`@reivajpg`) |
+| **Hisense Split (`128分体空调`)** | `272` / `534` | Trama larga (`power = b[60]*100 + 260`) | Calefacción, consigna, estado, bytes 45/46 y 60, OTA verificados (`@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)) |
+| **Hisense Split (`104冷暖节能无功率`)** | `272` / `533` | `len=37` | Wi-Fi, HA, lectura de estado y cambios de consigna verificados (`@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)) |
+
+*(¿Lo usas en otro modelo Hisense / Daitsu / OEM? Los Pull Requests añadiendo tu modelo a esta tabla son bienvenidos.)*
 
 ---
 
@@ -112,6 +122,15 @@ aeh-w4g2-esphome/
    - **Recomendada (autocontenida y más completa):** [`esphome/daitsu-ac-hisense.yaml`](esphome/daitsu-ac-hisense.yaml) — usa el componente `ac_hi` incluido en este mismo repositorio (`github://reivajpg/aeh-w4g2-esphome@main`) con `flow_control_pin: PA14`, parches de temporización RS-485/SWD y `UART0 RX` para RTL8710B, presets (`ECO`, `BOOST`, `SLEEP`, `QUIET`, `+8 °C`), LED y telemetría ajustada para Daitsu `DS-12KKD WIFI`.
    - **Alternativa ligera:** [`esphome/daitsu-ac-pio2398.yaml`](esphome/daitsu-ac-pio2398.yaml) — usa [`pio2398/W4G2`](https://github.com/pio2398/W4G2) (`hisense`) con `flow_control_pin: PA14`.
    - **Base mínima / depuración UART:** [`esphome/daitsu-ac-base-ota.yaml`](esphome/daitsu-ac-base-ota.yaml) — configuración usada inicialmente para validar Wi-Fi, OTA y capturar tramas `F4 F5 ... F4 FB`.
+
+> **Solución a reinicios en bucle tras OTA con Wi-Fi lento (watchdog):** la asociación Wi-Fi del SDK Realtek puede bloquear hasta ~20 s (`RTW_JOIN_TIMEOUT`), mientras el watchdog por defecto de LibreTiny es de 10 s. Si tu módulo se reinicia al conectar al Wi-Fi, amplía el watchdog al arrancar (crédito `@nelio12`, [#1](https://github.com/reivajpg/AEH-W4G2-ESPHome/pull/1)):
+> ```yaml
+> esphome:
+>   on_boot:
+>     priority: 600
+>     then:
+>       - lambda: lt_wdt_enable(30000);
+> ```
 
 ---
 
