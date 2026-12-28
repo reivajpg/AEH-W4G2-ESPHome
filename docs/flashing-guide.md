@@ -48,6 +48,24 @@ Unlike ESP8266/ESP32 boards, the **RTL8710B** has no `GPIO0` boot strap. Its ROM
 4. **Wait ~1 second**.
 5. **Without removing power**, release `TX2` from `GND` and reconnect **`TX2 → RX`** (and `RX2 → TX`) on the USB-TTL adapter.
 
+### Alternative: No Jumper, From the Stock Firmware Console
+
+While the module still runs the **stock firmware**, its `UART2` console can restart it straight into *Download Mode*. No `TX2 → GND` jumper is needed:
+
+1. Wire `TX2`, `RX2`, `GND` and `5V` as in Section 2 and power the module normally.
+2. Open a serial terminal at **`115200` 8N1**. You should see the Hisense log, and `?` lists the console commands.
+3. Send:
+
+   ```text
+   reboot uartburn
+   ```
+
+4. **Close the terminal** and run `ltchiptool` as usual.
+
+Verified on two modules with stock firmware `S1798.6.03.08.CM` (macOS, `ltchiptool v4.15.0`), for backup and for the first ESPHome flash. ESPHome does not provide this command, so keep the `TX2 → GND` method for recovery.
+
+> ⚠️ The same console also has commands that erase or write flash and eFuse. Send only `reboot uartburn`.
+
 ### Quick Verification
 
 - Opening a serial monitor at `115200` baud:
